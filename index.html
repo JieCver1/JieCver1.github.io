@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jie Chen — Portfolio World</title>
+<meta name="description" content="Jie Chen — projects in machine learning, recommender systems, LLM agents and software engineering at Politecnico di Milano, as an explorable 3D planet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles/main.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="box">
+  <div class="title">Arriving at asteroid B-612</div>
+  <div class="bar"><i id="bar"></i></div>
+</div></div>
+
+<header>
+  <div class="brand">
+    <h1>Jie Chen</h1>
+    <p>Machine-learning systems · Politecnico di Milano (AIRLab)</p>
+  </div>
+  <div class="socials">
+    <button class="pill" id="music" aria-pressed="false" title="Background music"><span class="eq"><i></i><i></i><i></i></span><span id="musicLabel">Music</span></button>
+    <a class="pill" href="https://github.com/JieCver1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>JieCver1</a>
+  </div>
+</header>
+
+<div class="hint" id="hint">Drag to spin the planet · Scroll to zoom · Click a building to explore</div>
+<nav id="nav"></nav>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <div class="cover" id="cover"></div>
+  <button class="close" id="close" aria-label="Close">✕</button>
+  <div class="body">
+    <div class="meta" id="pMeta"></div>
+    <h2 id="pTitle"></h2>
+    <div id="pDesc"></div>
+    <div class="stats" id="pStats"></div>
+    <h3 id="pPointsH"></h3>
+    <ul class="points" id="pPoints"></ul>
+    <h3 id="pTechH">Built with</h3>
+    <div class="chips" id="pTech"></div>
+    <p class="note" id="pNote"></p>
+    <div class="links" id="pLinks"></div>
+  </div>
+</aside>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
