@@ -33,7 +33,7 @@ The **☰ List** button shows everything as a plain list.
 - ⭐ stars that pulse as if laughing, crystals, potions, rune rings and spell books
 - 🪨 two small asteroids: one with a lamp post, one with a king's throne
 - ✈️ the aviator's red biplane looping around the planet (and a second one parked by the workshop)
-- ✨ the Everlight moonlet, a quiet grey-blue companion moon with a lighthouse and glowing buoys
+- ✨ Everlight, a floating lighthouse rock with a sweeping light beam and a constellation of fireflies
 - 🌙 a cratered moon with a little flag, a sparkling dust ring, shooting stars, and a warm dusk nebula with a distant sunrise
 
 **Atmosphere**
@@ -57,7 +57,7 @@ each interior holds that section's items, and clicking an item opens its story.
 | 📚 **Notes** | the geographer's library | each notes collection is a glowing book on the shelves | *Is it knowledge I collected?* |
 | 🏮 **Experience** | the lamplighter's hall | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
 | 🌠 **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
-| ✨ **Everlight** | a moonlet orbiting B-612, with a lighthouse | the community | *Is it about people I bring together?* |
+| ✨ **Everlight** | a floating lighthouse rock orbiting B-612, surrounded by fireflies | the community | *Is it about people I bring together?* |
 
 **How it grows:** B-612 itself never fills up. New items go *inside* the landmarks, and each room gets deeper or
 wider as it needs more tables, shelves or lanterns. Every landmark is always visible; a section with nothing yet shows
@@ -87,7 +87,7 @@ js/
     landmarks.js          the section landmarks on B-612
     rooms.js              the interiors: workshop, observatory, library, lamp hall
     buildings.js          building models (also used for the workshop miniatures)
-    moonlet.js            Everlight's moonlet and its orbit
+    moonlet.js            Everlight's floating rock, fireflies and orbit
     everlight.js          the Everlight lighthouse sanctuary
     miniPlanet.js         small-planet builder (used by the moonlet) + ordering helpers
     constellation.js      event stars

@@ -1,27 +1,11 @@
 import * as THREE from 'three';
-import { buildIn, noise3 } from './utils.js';
+import { buildIn } from './utils.js';
 import { PALETTE } from './palette.js';
 
 /* =====================================================================
-   Everlight (Discord community): the lighthouse sanctuary on the north
-   pole of a small planet. The planet itself comes from createMiniPlanet,
-   so terrain, atmosphere and rings match B-612. All colours come from
-   PALETTE — no separate colour scheme.
+   Everlight (Discord community): the lighthouse sanctuary that stands on
+   top of the floating rock (see moonlet.js). Colours come from PALETTE.
    ===================================================================== */
-/* Everlight is a quiet satellite of B-612: a calm grey-blue sea, pale stone and sand, and a rocky
-   island on the north pole for the lighthouse. Muted on purpose, so B-612 stays the colourful one. */
-export const EVERLIGHT_ATMOSPHERE = [0.78, 0.82, 0.86];
-export const EVERLIGHT_RING = 0xd6d6cf;
-export function everlightTerrain(n, seed = 0) {
-  const nz = noise3(n.x * 2.6 + seed, n.y * 2.6 - seed, n.z * 2.6 + seed * 0.5);
-  if (n.y > 0.84) return { hex: nz > 0 ? '#8f8b85' : '#817d78', kind: 'rock' };   // the lighthouse rock
-  if (n.y > 0.76) return { hex: '#c9c2b2', kind: 'sand' };                         // its beach
-  if (nz > 0.62) return { hex: '#9ba08f', kind: 'grass' };                        // little islands
-  if (nz > 0.5) return { hex: '#c9c2b2', kind: 'sand' };
-  if (nz > 0.36) return { hex: '#8a989c', kind: 'water' };                        // shallows
-  return { hex: nz < -0.3 ? '#4f5d66' : '#5d6b73', kind: 'water' };               // open sea
-}
-
 export function buildEverlightSanctuary(ctx, { delay = 4.2 } = {}) {
   const A = PALETTE.accents;
   const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, ...extra });

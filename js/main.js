@@ -120,7 +120,7 @@ function moonletView() {
   const r = moonlet.ctx.radius;
   const out = moonlet.center().setY(0).normalize();
   const dir = out.multiplyScalar(0.7).addScaledVector(UP, 0.75).normalize();
-  return { pos: dir.multiplyScalar((r * 2.6 + 9) * (isMobile ? 1.6 : 1)), target: new V3(0, r * 0.45, 0) };
+  return { pos: dir.multiplyScalar(17 * (isMobile ? 1.5 : 1)), target: new V3(0, r + 0.8, 0) };
 }
 function skyView() {
   const hill = lms.objs['lm-events'];
