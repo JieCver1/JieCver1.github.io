@@ -145,10 +145,6 @@ function makeItem(scene, items, pickables, e, group, mats, anchor, focusTarget, 
 }
 
 /* ---------- the four rooms ---------- */
-// The workshop is an industrial hall: concrete floor with hazard lines, corrugated metal walls,
-// steel beams, pipes, a gantry crane, a forklift, drums and pallets. Projects are scattered
-// around the hall on different stands (pallets, crates, pedestals, carts, hanging from chains),
-// at irregular spots and angles, like pieces in a real lab.
 function buildIndustrialShell(scene, W, D, H, rnd) {
   scene.background = new THREE.Color('#0b1020');
   const concreteA = mat('#8b8c88', { roughness: 0.95 }), concreteB = mat('#7e807b', { roughness: 0.95 });
@@ -161,13 +157,11 @@ function buildIndustrialShell(scene, W, D, H, rnd) {
       scene.add(tile);
     }
   }
-  // hazard-striped walkway lines
   const yellow = mat('#e6b43c'), black = mat('#2a2a30');
   for (const lx of [-W / 2 + 2.0, W / 2 - 2.0]) {
     for (let z = -D / 2 + 0.6, i = 0; z < D / 2 - 0.4; z += 0.5, i++) scene.add(bx(0.18, 0.02, 0.48, i % 2 ? yellow : black, lx, 0.01, z));
   }
 
-  // corrugated metal walls
   const panel = mat('#6c737c', { roughness: 0.6, metalness: 0.35 }), rib = mat('#5d636b', { roughness: 0.6, metalness: 0.4 });
   scene.add(bx(W, H, 0.3, panel, 0, H / 2, -D / 2));
   scene.add(bx(0.3, H, D, panel, -W / 2, H / 2, 0), bx(0.3, H, D, panel, W / 2, H / 2, 0));
@@ -175,27 +169,23 @@ function buildIndustrialShell(scene, W, D, H, rnd) {
   for (let z = -D / 2 + 0.4; z < D / 2; z += 0.6) {
     scene.add(bx(0.08, H, 0.18, rib, -W / 2 + 0.18, H / 2, z), bx(0.08, H, 0.18, rib, W / 2 - 0.18, H / 2, z));
   }
-  // steel I-beams across the ceiling and columns along the walls
   const steel = mat('#3d4250', { roughness: 0.5, metalness: 0.5 });
   for (let z = -D / 2 + 1.5; z < D / 2; z += 3.2) {
     scene.add(bx(W, 0.12, 0.4, steel, 0, H - 0.1, z), bx(W, 0.45, 0.08, steel, 0, H - 0.4, z), bx(W, 0.12, 0.4, steel, 0, H - 0.65, z));
     for (const sx of [-W / 2 + 0.35, W / 2 - 0.35]) scene.add(bx(0.4, H, 0.4, steel, sx, H / 2, z));
   }
-  // exposed pipes along the back wall
   const pipeCols = [PALETTE.accents.terracotta, PALETTE.accents.amber, '#7f8a96'];
   [5.2, 5.6, 6.0].forEach((y, i) => {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, W - 0.6, 8), mat(pipeCols[i], { metalness: 0.3 }));
     pipe.rotation.z = Math.PI / 2; pipe.position.set(0, y, -D / 2 + 0.45 + i * 0.05);
     scene.add(pipe);
   });
-  // high strip windows showing the night sky
   for (let x = -W / 2 + 2; x < W / 2 - 1.5; x += 3) {
     const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.8), new THREE.MeshBasicMaterial({ map: windowTexture() }));
     win.position.set(x + 0.5, H - 1.6, -D / 2 + 0.17);
     scene.add(win, bx(2.4, 0.1, 0.12, steel, x + 0.5, H - 1.15, -D / 2 + 0.2), bx(2.4, 0.1, 0.12, steel, x + 0.5, H - 2.05, -D / 2 + 0.2));
   }
 
-  // industrial pendant lamps (cone shades over warm bulbs)
   scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2a2622, 0.75));
   const bulb = glowMat(PALETTE.glow, 2.2), shade = mat('#2f333d', { metalness: 0.4 });
   for (let z = -D / 2 + 2.5; z < D / 2 - 1; z += 4.2) {
@@ -226,11 +216,9 @@ function workshop(scene, entries, items, pickables, fx) {
   const yellow = mat('#e6b43c'), black = mat('#2a2a30');
   const woodM = mat(PALETTE.wood), woodDarkM = mat(PALETTE.woodDark);
   const binCols = [PALETTE.accents.sky, PALETTE.accents.peach, PALETTE.accents.sage, PALETTE.accents.amber, PALETTE.accents.mint, '#9aa3b8'];
-  const blocked = []; // [x, z, radius] spots already used by props or projects
+  const blocked = [];
   const place = (obj, x, z, r) => { obj.position.x = x; obj.position.z = z; scene.add(obj); blocked.push([x, z, r]); return obj; };
 
-  /* ---------- the hall's machines and clutter ---------- */
-  // gantry crane: rails along both walls and a bridge with a hoist
   for (const sx of [-W / 2 + 0.9, W / 2 - 0.9]) scene.add(bx(0.3, 0.3, D - 0.6, yellow, sx, H - 1.0, 0));
   const bridgeZ = -D / 2 + D * 0.38;
   scene.add(bx(W - 1.8, 0.4, 0.5, yellow, 0, H - 0.95, bridgeZ));
@@ -242,7 +230,6 @@ function workshop(scene, entries, items, pickables, fx) {
   scene.add(hook);
   fx.hook = hook;
 
-  // server rack with blinking lights
   const rack = new THREE.Group();
   rack.add(bx(1.3, 3.2, 0.9, '#3a3a48', 0, 1.6, 0));
   for (let r = 0; r < 7; r++) {
@@ -255,7 +242,6 @@ function workshop(scene, entries, items, pickables, fx) {
   }
   place(rack, W / 2 - 2.6, -D / 2 + 0.9, 1.3);
 
-  // tool wall and workbench in the back-left corner
   scene.add(bx(3.6, 1.8, 0.08, '#8a6a4a', -W / 2 + 3.2, 2.6, -D / 2 + 0.25));
   [[-W / 2 + 1.8, 3.0, 0.8], [-W / 2 + 2.5, 2.8, 1.1], [-W / 2 + 3.3, 2.9, 0.9], [-W / 2 + 4.1, 2.7, 1.2]].forEach(([x, y, h]) => scene.add(bx(0.12, h, 0.1, '#3a3a48', x, y, -D / 2 + 0.32)));
   const bench = new THREE.Group();
@@ -264,7 +250,6 @@ function workshop(scene, entries, items, pickables, fx) {
   bench.add(bx(0.6, 0.4, 0.4, '#c0392b', -0.9, 1.27, 0), bx(0.25, 0.5, 0.25, '#2f333d', 0.6, 1.32, -0.1));
   place(bench, -W / 2 + 3.2, -D / 2 + 1.0, 1.8);
 
-  // shelves of parts along the right wall
   const shelfUnit = (x, z) => {
     const g = new THREE.Group();
     for (const dz of [-1.0, 1.0]) for (const dx of [-0.35, 0.35]) g.add(bx(0.06, 3.6, 0.06, steel, dx, 1.8, dz));
@@ -282,7 +267,6 @@ function workshop(scene, entries, items, pickables, fx) {
   };
   for (let z = -D / 2 + 3.4; z < D / 2 - 2; z += 2.6) shelfUnit(W / 2 - 0.75, z);
 
-  // forklift
   const fork = new THREE.Group();
   fork.add(bx(1.2, 0.7, 1.8, yellow, 0, 0.6, 0), bx(1.0, 0.08, 1.0, black, 0, 1.85, -0.2));
   for (const dx of [-0.45, 0.45]) fork.add(bx(0.06, 1.0, 0.06, black, dx, 1.35, -0.2), bx(0.06, 1.0, 0.06, black, dx, 1.35, 0.4));
@@ -296,7 +280,6 @@ function workshop(scene, entries, items, pickables, fx) {
   fork.rotation.y = 0.7;
   place(fork, -W / 2 + 2.4, D / 2 - 2.4, 1.7);
 
-  // robot arm
   const arm = new THREE.Group();
   arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.3, 10), mat('#3a3a48')));
   const seg1 = bx(0.22, 1.3, 0.22, PALETTE.accents.amber, 0, 0.8, 0); seg1.rotation.z = 0.35;
@@ -306,7 +289,6 @@ function workshop(scene, entries, items, pickables, fx) {
   place(arm, W / 2 - 3.4, D / 2 - 2.0, 1.4);
   fx.arm = arm;
 
-  // oil drums and a pallet stack as clutter
   const drumCols = ['#3f6f86', PALETTE.accents.terracotta, '#4f5a66'];
   [[-1.4, -D / 2 + 1.0], [-0.7, -D / 2 + 0.9], [-1.05, -D / 2 + 1.6]].forEach(([x, z], i) => {
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.0, 12), mat(drumCols[i % 3], { metalness: 0.2 }));
@@ -318,11 +300,10 @@ function workshop(scene, entries, items, pickables, fx) {
   stack.rotation.y = 0.3;
   place(stack, W / 2 - 4.6, D / 2 - 0.9, 1.0);
 
-  /* ---------- the projects, each on its own kind of stand ---------- */
   const stand = (kind, e) => {
     const g = new THREE.Group();
     let top = 0;
-    if (kind === 'pedestal') { // featured: a concrete plinth with a glowing ring
+    if (kind === 'pedestal') {
       g.add(bx(1.9, 0.7, 1.9, mat('#a4a49c', { roughness: 0.95 }), 0, 0.35, 0));
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.04, 4, 32), glowMat(e.color || PALETTE.glow, 1.4));
       ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
@@ -348,7 +329,7 @@ function workshop(scene, entries, items, pickables, fx) {
       const d = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 14), mat(pick(drumCols), { metalness: 0.2 }));
       d.position.y = 0.55; g.add(d);
       top = 1.1;
-    } else { // hanging from a chain
+    } else {
       top = 2.4;
       g.add(bx(0.04, H - top - 0.3, 0.04, steel, 0, (H + top) / 2 - 0.15, 0));
       g.add(bx(1.2, 0.06, 1.2, steel, 0, top - 0.03, 0));
@@ -361,7 +342,6 @@ function workshop(scene, entries, items, pickables, fx) {
   ordered.forEach((e) => {
     const kind = e.featured ? 'pedestal' : STANDS[ki++ % STANDS.length];
     const need = kind === 'pedestal' ? 2.6 : 2.2;
-    // find a free, irregular spot on the floor
     let x = 0, z = 0;
     for (let tries = 0; tries < 400; tries++) {
       x = (rnd() - 0.5) * (W - 6.4) - 0.6;
@@ -381,7 +361,6 @@ function workshop(scene, entries, items, pickables, fx) {
     if (kind === 'pedestal') fx.spinners.push(m.group);
     if (kind === 'hanging') fx.swingers.push({ obj: g, model: m.group, phase: rnd() * 6 });
 
-    // stencilled name sign on a little post, turned toward the visitor
     const sign = new THREE.Group();
     sign.add(bx(0.05, 0.9, 0.05, steel, 0, 0.45, 0));
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.3),
@@ -403,11 +382,9 @@ function observatory(scene, entries, items, pickables) {
   const cols = Math.max(3, Math.min(4, entries.length)), rows = Math.max(1, Math.ceil(entries.length / 4));
   const W = Math.max(12, cols * 3 + 3), D = 10, H = Math.max(6.5, rows * 2.2 + 3.6);
   buildShell(scene, W, D, H);
-  // starry ceiling
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshBasicMaterial({ map: windowTexture() }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = H - 0.31;
   scene.add(ceil);
-  // the big telescope
   const brass = mat(PALETTE.accents.amber, { roughness: 0.35, metalness: 0.4 });
   const tel = new THREE.Group();
   for (const a of [0, 2.1, 4.2]) {
@@ -454,7 +431,6 @@ function library(scene, entries, items, pickables) {
     scene.add(bx(2.4, 4.6, 0.1, frame, cx, 2.3, cz - 0.3));
     scene.add(bx(0.1, 4.6, 0.7, frame, cx - 1.15, 2.3, cz), bx(0.1, 4.6, 0.7, frame, cx + 1.15, 2.3, cz));
     for (const y of [0.15, ...shelfY.map((v) => v - 0.06), 4.55]) scene.add(bx(2.3, 0.08, 0.7, shelfM, cx, y, cz));
-    // decorative books, leaving a gap in the middle of each shelf for a glowing one
     shelfY.forEach((y, j) => {
       let n = k * 7 + j * 3;
       for (const [from, to] of [[-1.05, -0.3], [0.3, 1.05]]) {
@@ -467,7 +443,6 @@ function library(scene, entries, items, pickables) {
       }
     });
   }
-  // reading desk with a lamp in front
   scene.add(bx(2.2, 0.12, 1.1, shelfM, W / 2 - 2.2, 1.0, 1.4));
   for (const dx of [-0.95, 0.95]) scene.add(bx(0.12, 1.0, 1.0, frame, W / 2 - 2.2 + dx, 0.5, 1.4));
   scene.add(bx(0.25, 0.3, 0.25, glowMat(PALETTE.glow, 1.8), W / 2 - 2.8, 1.25, 1.2));
@@ -499,7 +474,7 @@ function lamphall(scene, entries, items, pickables) {
   buildShell(scene, W, D);
   const frame = mat(PALETTE.slate);
   scene.add(bx(W - 1, 0.25, 0.25, PALETTE.woodDark, 0, 4.6, beamZ));
-  scene.add(bx(W - 2, 0.03, 0.9, PALETTE.accents.terracotta, 0, 0.02, beamZ + 0.6)); // the timeline runner
+  scene.add(bx(W - 2, 0.03, 0.9, PALETTE.accents.terracotta, 0, 0.02, beamZ + 0.6));
 
   for (let i = 0; i < slots; i++) {
     const x = (i - (slots - 1) / 2) * 2.4;
@@ -509,7 +484,7 @@ function lamphall(scene, entries, items, pickables) {
     g.add(bx(0.03, 1.1, 0.03, frame, 0, 0.75, 0));
     g.add(bx(0.5, 0.08, 0.5, frame, 0, 0.3, 0), bx(0.5, 0.08, 0.5, frame, 0, -0.3, 0));
     for (const [dx, dz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) g.add(bx(0.05, 0.6, 0.05, frame, dx, 0, dz));
-    const lm = e ? glowMat(e.color || PALETTE.glow, 1.8) : mat('#5a5040'); // unlit lanterns wait for future jobs
+    const lm = e ? glowMat(e.color || PALETTE.glow, 1.8) : mat('#5a5040');
     lm.userData.baseEmissive = e ? 1.8 : 0;
     g.add(bx(0.36, 0.48, 0.36, lm, 0, 0, 0));
     scene.add(g);
@@ -526,55 +501,197 @@ function lamphall(scene, entries, items, pickables) {
   return { W, D, view: { pos: new V3(0, 3.0, D / 2 + 6), target: new V3(0, 2.6, beamZ) } };
 }
 
-/* ---------- the card book: an original magic book of cards (notes and resources) ----------
-   Stepping inside, you float above a magic circle. The giant book opens by itself, and one
-   glowing card per notes collection rises out of it and floats in an arc. */
-const BOOK_RED = '#9e3b3b', BOOK_GOLD = '#d8b25a', PARCHMENT = '#efe3c4';
+/* ---------- the grimoire: flat full-screen illustrated open book ----------
+   Opens with a smooth cover animation, settling completely flat and filling
+   the screen. Each note's real title, date, description, and tech tags are
+   typeset directly onto the left and right pages—no pop-up windows needed. */
+const BOOK_RED = '#7a2538', BOOK_GOLD = '#c9a66b', PARCHMENT = '#f6f2e9';
 
-function parchmentTexture(title) {
-  return canvasTex(160, 208, (g, w, h) => {
-    g.fillStyle = PARCHMENT; g.fillRect(0, 0, w, h);
-    g.strokeStyle = BOOK_GOLD; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
-    g.lineWidth = 1; g.strokeRect(11, 11, w - 22, h - 22);
-    // a sun at the top
-    g.fillStyle = BOOK_GOLD;
-    g.beginPath(); g.arc(w / 2, 34, 11, 0, Math.PI * 2); g.fill();
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      g.fillRect(Math.round(w / 2 + Math.cos(a) * 16) - 1, Math.round(34 + Math.sin(a) * 16) - 1, 3, 3);
+function wrapLines(g, text, maxWidth) {
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (g.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
     }
-    g.fillStyle = '#6b4a2e';
-    g.font = '700 13px "Pixelify Sans", monospace'; g.textAlign = 'center';
-    g.fillText(title, w / 2, 66);
-    // lines of made-up magic script
-    const r = seeded(3);
-    for (let line = 0; line < 7; line++) {
-      let x = 20;
-      const y = 84 + line * 13;
-      while (x < w - 22) {
-        const gw = 3 + Math.floor(r() * 4);
-        g.fillRect(x, y + Math.floor(r() * 3), gw, 2);
-        if (r() < 0.5) g.fillRect(x + Math.floor(gw / 2), y - 3, 1, 4);
-        x += gw + 2 + Math.floor(r() * 3);
-      }
-    }
-    // a crescent moon at the bottom
-    g.fillStyle = BOOK_GOLD;
-    g.beginPath(); g.arc(w / 2, h - 30, 12, 0, Math.PI * 2); g.fill();
-    g.fillStyle = PARCHMENT;
-    g.beginPath(); g.arc(w / 2 + 6, h - 33, 11, 0, Math.PI * 2); g.fill();
-  });
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
-function trayTexture() {
-  return canvasTex(160, 208, (g, w, h) => {
-    g.fillStyle = PARCHMENT; g.fillRect(0, 0, w, h);
-    g.strokeStyle = BOOK_GOLD; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
-    g.fillStyle = '#5a2430'; g.fillRect(36, 30, w - 72, h - 60);   // the velvet slot the cards rose from
-    g.strokeStyle = BOOK_GOLD; g.lineWidth = 2; g.strokeRect(36, 30, w - 72, h - 60);
-    g.fillStyle = BOOK_GOLD;
-    for (const [x, y] of [[20, 20], [w - 20, 20], [20, h - 20], [w - 20, h - 20]]) g.fillRect(x - 2, y - 2, 4, 4);
-  });
+function editorialPageTexture(e, index, side = 'left') {
+  const c = document.createElement('canvas');
+  c.width = 1536;
+  c.height = 2048;
+  const g = c.getContext('2d');
+  const w = c.width, h = c.height;
+
+  // Warm fine-grain book paper with realistic center spine shading
+  const bg = g.createLinearGradient(0, 0, w, 0);
+  if (side === 'left') {
+    bg.addColorStop(0, '#ebe5d8');
+    bg.addColorStop(0.08, '#f7f3ea');
+    bg.addColorStop(0.88, '#f7f3ea');
+    bg.addColorStop(1, '#dfd7c6');
+  } else {
+    bg.addColorStop(0, '#dfd7c6');
+    bg.addColorStop(0.12, '#f7f3ea');
+    bg.addColorStop(0.92, '#f7f3ea');
+    bg.addColorStop(1, '#ebe5d8');
+  }
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+
+  // Editorial margin frame (shifted below top HUD buttons)
+  const padX = 128, topY = 270, botY = h - 180;
+  g.strokeStyle = 'rgba(150, 122, 76, 0.45)';
+  g.lineWidth = 3;
+  g.beginPath();
+  if (side === 'left') {
+    g.moveTo(padX, topY + 240);
+    g.lineTo(padX, topY);
+    g.lineTo(w - padX - 150, topY);
+    g.moveTo(padX, botY - 240);
+    g.lineTo(padX, botY);
+    g.lineTo(w - padX - 150, botY);
+  } else {
+    g.moveTo(padX + 150, topY);
+    g.lineTo(w - padX, topY);
+    g.lineTo(w - padX, topY + 240);
+    g.moveTo(padX + 150, botY);
+    g.lineTo(w - padX, botY);
+    g.lineTo(w - padX, botY - 240);
+  }
+  g.stroke();
+
+  const pageNum = index + 1;
+
+  if (!e) {
+    g.strokeStyle = 'rgba(150, 122, 76, 0.35)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(w / 2, h / 2, 260, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.arc(w / 2, h / 2, 180, 0, Math.PI * 2);
+    g.stroke();
+
+    g.fillStyle = '#7a6343';
+    g.font = 'italic 600 54px Georgia, serif';
+    g.textAlign = 'center';
+    g.fillText('Codex B-612', w / 2, h / 2 - 16);
+    g.font = '40px Georgia, serif';
+    g.fillText('Notes & Study Archive', w / 2, h / 2 + 52);
+  } else {
+    // Vertical folio stamp badge on inner margin
+    const badgeX = side === 'left' ? w - padX - 86 : padX + 86;
+    g.fillStyle = '#efe9dc';
+    g.fillRect(badgeX - 44, topY + 24, 88, 220);
+    g.strokeStyle = '#9c8258';
+    g.lineWidth = 2.5;
+    g.strokeRect(badgeX - 44, topY + 24, 88, 220);
+
+    g.fillStyle = '#4a3822';
+    g.font = '700 38px Georgia, serif';
+    g.textAlign = 'center';
+    const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+    g.fillText(numerals[index] || `${pageNum}`, badgeX, topY + 96);
+    g.font = '24px Georgia, serif';
+    g.fillStyle = '#8a6f47';
+    g.fillText('FOLIO', badgeX, topY + 148);
+    g.fillText('NOTE', badgeX, topY + 188);
+
+    const textX = side === 'left' ? padX + 44 : padX + 180;
+    const maxTextW = w - padX * 2 - 210;
+    g.textAlign = 'left';
+
+    g.fillStyle = '#8c6d3f';
+    g.font = '700 32px "Pixelify Sans", monospace';
+    g.fillText((e.meta || 'STUDY ARCHIVE').toUpperCase(), textX, topY + 76);
+
+    g.fillStyle = '#24170a';
+    g.font = '700 64px Georgia, serif';
+    const titleLines = wrapLines(g, e.title || e.short, maxTextW);
+    let y = topY + 162;
+    for (const tl of titleLines) {
+      g.fillText(tl, textX, y);
+      y += 78;
+    }
+
+    y += 14;
+    g.strokeStyle = 'rgba(150, 122, 76, 0.5)';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(textX, y);
+    g.lineTo(textX + maxTextW, y);
+    g.stroke();
+    y += 76;
+
+    // Description paragraphs
+    g.fillStyle = '#362614';
+    g.font = '44px Georgia, serif';
+    for (const para of e.desc || []) {
+      const pLines = wrapLines(g, para, maxTextW);
+      for (const pl of pLines) {
+        g.fillText(pl, textX, y);
+        y += 66;
+      }
+      y += 30;
+    }
+
+    // Centerpiece emblem & tech tags
+    const artY = Math.max(y + 110, botY - 420);
+    const radGrad = g.createRadialGradient(w / 2, artY, 16, w / 2, artY, 170);
+    radGrad.addColorStop(0, (e.color || '#9ccfb8') + '66');
+    radGrad.addColorStop(1, 'rgba(247, 243, 234, 0)');
+    g.fillStyle = radGrad;
+    g.beginPath();
+    g.arc(w / 2, artY, 170, 0, Math.PI * 2);
+    g.fill();
+
+    g.strokeStyle = 'rgba(150, 122, 76, 0.55)';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(w / 2, artY, 118, 0, Math.PI * 2);
+    g.stroke();
+
+    g.font = '126px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(e.icon || '📚', w / 2, artY + 4);
+    g.textBaseline = 'alphabetic';
+
+    if (e.tech?.length) {
+      g.fillStyle = '#7d6238';
+      g.font = '700 34px "Pixelify Sans", monospace';
+      g.textAlign = 'center';
+      g.fillText(e.tech.join('  ·  '), w / 2, artY + 190);
+    }
+
+    g.fillStyle = '#5c3c1e';
+    g.font = 'italic 36px Georgia, serif';
+    g.textAlign = 'center';
+    const footerAction = e.links?.[0]?.label ? `✦ Click page to open: ${e.links[0].label} ✦` : (e.note || '');
+    if (footerAction) g.fillText(footerAction, w / 2, botY - 56);
+  }
+
+  // Page number
+  g.fillStyle = '#3d2c18';
+  g.font = '700 40px Georgia, serif';
+  g.textAlign = side === 'left' ? 'right' : 'left';
+  g.fillText(`${pageNum}`, side === 'left' ? w - padX : padX, botY + 12);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 function coverTexture() {
@@ -587,124 +704,111 @@ function coverTexture() {
       const a = (i / 16) * Math.PI * 2;
       g.fillRect(Math.round(w / 2 + Math.cos(a) * 31) - 2, Math.round(h / 2 - 14 + Math.sin(a) * 31) - 2, 4, 4);
     }
-    g.beginPath(); g.arc(w / 2, h - 40, 11, 0, Math.PI * 2); g.fill();
-    g.fillStyle = BOOK_RED;
-    g.beginPath(); g.arc(w / 2 + 5, h - 43, 10, 0, Math.PI * 2); g.fill();
-  });
-}
-
-function cardFace(e) {
-  return canvasTex(128, 208, (g, w, h) => {
-    const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, e.color || PALETTE.glow); grd.addColorStop(1, '#3b2a3a');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    g.strokeStyle = BOOK_GOLD; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
-    g.lineWidth = 1; g.strokeRect(9, 9, w - 18, h - 18);
-    // small star at the top, crescent at the bottom
-    g.fillStyle = BOOK_GOLD;
-    g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 4 : 9;
-      g.lineTo(w / 2 + Math.cos(a) * r, 24 + Math.sin(a) * r);
-    }
-    g.fill();
-    g.font = '44px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(e.icon || '📒', w / 2, 92);
-    g.fillStyle = PARCHMENT; g.fillRect(12, h - 58, w - 24, 24);
-    g.fillStyle = '#5a2430';
-    let size = 15;
-    g.font = `700 ${size}px "Pixelify Sans", monospace`;
-    while (g.measureText(e.short).width > w - 26 && size > 7) { size--; g.font = `700 ${size}px "Pixelify Sans", monospace`; }
-    g.fillText(e.short, w / 2, h - 45);
-    g.fillStyle = BOOK_GOLD;
-    g.beginPath(); g.arc(w / 2, h - 13, 6, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#3b2a3a';
-    g.beginPath(); g.arc(w / 2 + 3, h - 15, 5.5, 0, Math.PI * 2); g.fill();
-  });
-}
-
-function cardBack() {
-  return canvasTex(96, 160, (g, w, h) => {
-    g.fillStyle = BOOK_RED; g.fillRect(0, 0, w, h);
-    g.strokeStyle = BOOK_GOLD; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
-    g.fillStyle = BOOK_GOLD;
-    g.beginPath(); g.arc(w / 2, h / 2, 14, 0, Math.PI * 2); g.fill();
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      g.fillRect(Math.round(w / 2 + Math.cos(a) * 21) - 1, Math.round(h / 2 + Math.sin(a) * 21) - 1, 3, 3);
-    }
   });
 }
 
 function cardbook(scene, entries, items, pickables, fx) {
-  scene.background = new THREE.Color('#0b1020');
-  const W = 14, D = 12;
-  // stars all around and a glowing magic circle under the book
-  const N = 500, sp = new Float32Array(N * 3), r0 = seeded(11);
-  for (let i = 0; i < N; i++) {
-    const a = r0() * Math.PI * 2, b = r0() * Math.PI, rad = 18 + r0() * 10;
-    sp.set([Math.cos(a) * Math.sin(b) * rad, Math.cos(b) * rad * 0.6 + 4, Math.sin(a) * Math.sin(b) * rad], i * 3);
-  }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#fff1d0', size: 0.12 })));
-  for (const [rad, op] of [[4.6, 0.55], [5.2, 0.3], [3.6, 0.25]]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.05, 4, 96),
-      new THREE.MeshBasicMaterial({ color: BOOK_GOLD, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = -0.4;
-    scene.add(ring);
-    fx.rings.push(ring);
-  }
-  scene.add(new THREE.HemisphereLight(0xffe8cc, 0x2a1e2a, 1.0));
-  const lamp = new THREE.PointLight(0xffd6a0, 40, 30, 1.5);
-  lamp.position.set(0, 7, 2);
-  scene.add(lamp);
+  scene.background = new THREE.Color('#14110e');
+  const W = 16, D = 12;
 
-  // the book: right half stays still, left half is hinged at the spine and swings open
-  const PW = 3.4, PD = 4.4;
-  const coverM = mat(BOOK_RED), goldM = mat(BOOK_GOLD, { metalness: 0.3, roughness: 0.4 }), edgeM = mat('#e3d3ad');
-  const pageMats = (top) => [edgeM, edgeM, new THREE.MeshStandardMaterial({ map: top, roughness: 0.9 }), edgeM, edgeM, edgeM];
+  scene.add(new THREE.HemisphereLight(0xfff8eb, 0x3b3127, 1.35));
+  const topLight = new THREE.DirectionalLight(0xfff4e0, 0.85);
+  topLight.position.set(0, 12, 1);
+  scene.add(topLight);
+
+  // Completely flat open book (rotation.x = 0) sized to cover the viewport
+  const PW = 6.2, PD = 8.2;
+  const coverM = mat('#4e3322', { roughness: 0.7 });
+  const goldM = mat(BOOK_GOLD, { metalness: 0.25, roughness: 0.4 });
+  const edgeM = mat('#e3ddd0');
+  const blankPageM = new THREE.MeshStandardMaterial({ color: PARCHMENT, roughness: 0.92 });
+  const pageStackMats = [edgeM, edgeM, blankPageM, edgeM, edgeM, edgeM];
+
+  // Right page displays entry[1] if present, otherwise the decorative Codex colophon page
+  const rightEntry = entries[1] || null;
+  const rightPageTop = new THREE.MeshStandardMaterial({
+    map: editorialPageTexture(rightEntry, 1, 'right'),
+    roughness: 0.9
+  });
+  const rightPageStackMats = [edgeM, edgeM, rightPageTop, edgeM, edgeM, edgeM];
+
   const book = new THREE.Group();
-  book.position.set(0, 0.2, -0.6);
+  book.position.set(0, 0, 0);
+  book.rotation.set(0, 0, 0);
   scene.add(book);
-  const rightPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.4, PD), pageMats(trayTexture()));
-  rightPages.position.set(PW / 2 + 0.05, 0.25, 0);
-  const rightCover = bx(PW + 0.25, 0.1, PD + 0.3, coverM, PW / 2 + 0.1, 0, 0);
-  book.add(rightPages, rightCover, bx(0.25, 0.55, PD + 0.3, coverM, 0, 0.2, 0));
-  const leftHalf = new THREE.Group(); // pivot on the spine
-  leftHalf.position.set(0, 0.45, 0);
-  const leftPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.4, PD), pageMats(parchmentTexture('Notes & resources')));
-  leftPages.position.set(-PW / 2 - 0.05, -0.2, 0);
-  const leftCover = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.25, 0.1, PD + 0.3),
-    [coverM, coverM, coverM, new THREE.MeshStandardMaterial({ map: coverTexture(), roughness: 0.7 }), coverM, coverM]);
-  leftCover.position.set(-PW / 2 - 0.1, -0.45, 0);
+
+  // Center spine crease
+  book.add(bx(0.18, 0.56, PD + 0.24, coverM, 0, 0.2, 0));
+
+  // Right page block
+  const rightPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.44, PD), rightPageStackMats);
+  rightPages.position.set(PW / 2 + 0.04, 0.25, 0);
+  const rightCover = bx(PW + 0.22, 0.1, PD + 0.26, coverM, PW / 2 + 0.08, 0, 0);
+  book.add(rightPages, rightCover);
+
+  // Left half (hinged at the spine, swings open flat to 0 rad)
+  const leftHalf = new THREE.Group();
+  leftHalf.position.set(0, 0.46, 0);
+  const leftPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.44, PD), pageStackMats);
+  leftPages.position.set(-PW / 2 - 0.04, -0.21, 0);
+  const leftCover = new THREE.Mesh(
+    new THREE.BoxGeometry(PW + 0.22, 0.1, PD + 0.26),
+    [coverM, coverM, coverM, new THREE.MeshStandardMaterial({ map: coverTexture(), roughness: 0.7 }), coverM, coverM]
+  );
+  leftCover.position.set(-PW / 2 - 0.08, -0.46, 0);
   leftHalf.add(leftPages, leftCover);
-  for (const z of [-PD / 2 - 0.12, PD / 2 + 0.12]) leftHalf.add(bx(PW + 0.25, 0.12, 0.08, goldM, -PW / 2 - 0.1, -0.45, z));
   book.add(leftHalf);
-  for (const z of [-PD / 2 - 0.12, PD / 2 + 0.12]) book.add(bx(PW + 0.25, 0.12, 0.08, goldM, PW / 2 + 0.1, 0, z));
   fx.book = { leftHalf };
 
-  // the cards: one per notes collection, floating in an arc above the book
-  const perRow = 7, back = cardBack();
+  // Render each note directly onto its book page (no pop-up modal needed)
   entries.forEach((e, i) => {
-    const row = Math.floor(i / perRow), inRow = Math.min(perRow, entries.length - row * perRow), k = i % perRow;
-    const a = inRow > 1 ? (k / (inRow - 1) - 0.5) * Math.min(1.5, 0.3 * inRow) : 0;
-    const x = Math.sin(a) * 4.6, y = 3.0 + row * 2.9 + Math.cos(a) * 0.5, z = -0.8 - row * 0.8 - (1 - Math.cos(a)) * 2;
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    g.rotation.set(0, -a * 0.7, -a * 0.35);
-    const faceM = new THREE.MeshStandardMaterial({ map: cardFace(e), emissive: '#ffffff', emissiveMap: cardFace(e), emissiveIntensity: 0.45 });
-    faceM.userData.baseEmissive = 0.45;
-    const card = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 0.05),
-      [goldM, goldM, goldM, goldM, faceM, new THREE.MeshStandardMaterial({ map: back })]);
-    g.add(card);
-    g.scale.setScalar(0.0001);
-    scene.add(g);
-    fx.cards.push({ g, base: g.position.clone(), i });
-    makeItem(scene, items, pickables, e, g, [faceM], new V3(x, y + 1.65, z), new V3(x, y, z), [1.7, 2.7, 0.4]);
+    const isLeft = i % 2 === 0;
+    const stackIndex = Math.floor(i / 2);
+    const localX = isLeft ? -PW / 2 - 0.04 : PW / 2 + 0.04;
+    const localY = isLeft ? 0.02 + stackIndex * 0.015 : 0.48 + stackIndex * 0.015;
+
+    const pageTex = editorialPageTexture(e, i, isLeft ? 'left' : 'right');
+    const pageMat = new THREE.MeshStandardMaterial({
+      map: pageTex,
+      roughness: 0.9
+    });
+    pageMat.userData.baseEmissive = 0;
+
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(PW - 0.06, 0.02, PD - 0.06), [
+      edgeM, edgeM, pageMat, edgeM, edgeM, edgeM
+    ]);
+    sheet.position.set(localX, localY, 0);
+
+    if (isLeft) leftHalf.add(sheet);
+    else book.add(sheet);
+
+    const anchor = new V3(localX, 0.6, -PD * 0.42);
+
+    sheet.userData.pid = e.id;
+    pickables.push(sheet);
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'label' + (e.featured ? '' : ' minor');
+    labelEl.textContent = e.short;
+    document.body.appendChild(labelEl);
+
+    items[e.id] = {
+      data: e,
+      group: sheet,
+      mats: [pageMat],
+      labelEl,
+      hoverAmt: 0,
+      anchor,
+      focus: {
+        target: new V3(0, 0.25, 0),
+        pos: new V3(0, 9.2, 0.001)
+      }
+    };
   });
-  if (!entries.length) comingSoon(scene, 2.2);
-  return { W, D, view: { pos: new V3(0, 6.2, 8.2), target: new V3(0, 1.8, -0.8) } };
+
+  if (!entries.length) comingSoon(scene, 0);
+
+  return { W, D, view: { pos: new V3(0, 9.2, 0.001), target: new V3(0, 0.25, 0) } };
 }
 
 const ROOMS = { workshop, observatory, library, cardbook, lamphall };
@@ -713,9 +817,9 @@ export function createRoom(section, domElement) {
   const scene = new THREE.Scene();
   const items = {}, pickables = [];
   const entries = sortEntries(section.entries);
-  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null, rings: [], cards: [], book: null, t0: null }; // little animations (turntables, lights, robot arm)
+  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null, rings: [], cards: [], book: null, t0: null };
   const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables, fx);
-  if (innerWidth < 640) { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; } // narrow screens see less sideways
+  if (innerWidth < 640 && section.room !== 'cardbook') { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; }
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
   camera.position.copy(view.pos);
@@ -723,28 +827,31 @@ export function createRoom(section, domElement) {
   controls.target.copy(view.target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enablePan = false;
-  controls.minDistance = 2.5;
-  controls.maxDistance = D + 12;
+  const isBook = section.room === 'cardbook';
+  controls.enableZoom = true;
+  controls.enablePan = isBook;
+  controls.enableRotate = !isBook;
+  controls.minDistance = isBook ? 3.2 : 2.5;
+  controls.maxDistance = isBook ? 14 : D + 12;
   controls.minAzimuthAngle = -0.6;
   controls.maxAzimuthAngle = 0.6;
-  controls.minPolarAngle = 0.75;
+  controls.minPolarAngle = isBook ? 0 : 0.75;
   controls.maxPolarAngle = 1.52;
   controls.enabled = false;
   controls.update();
 
   return {
     secId: section.id, scene, camera, controls, items, pickables, size: { W, D }, view,
-    onEnter() { fx.t0 = null; }, // replay the room's opening animation each visit
+    onEnter() { fx.t0 = null; },
     update(t, dt = 0.016) {
       for (const g of fx.spinners) g.rotation.y += dt * 0.35;
       for (const b of fx.blinkers) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > 0.2 ? 1.6 : 0.15;
       if (fx.arm) fx.arm.rotation.y = Math.sin(t * 0.4) * 0.8;
       if (fx.hook) fx.hook.rotation.z = Math.sin(t * 0.9) * 0.15;
       fx.rings.forEach((r, i) => { r.rotation.z += dt * (i % 2 ? -0.12 : 0.08); });
-      if (fx.book) { // the book opens by itself, then the cards rise out of it
+      if (fx.book) {
         if (fx.t0 === null) fx.t0 = t;
-        const k = THREE.MathUtils.clamp((t - fx.t0 - 0.5) / 1.6, 0, 1);
+        const k = THREE.MathUtils.clamp((t - fx.t0 - 0.3) / 1.4, 0, 1);
         fx.book.leftHalf.rotation.z = -Math.PI * (1 - easeInOut(k));
         for (const c of fx.cards) {
           const kc = THREE.MathUtils.clamp((t - fx.t0 - 1.9 - c.i * 0.15) / 0.7, 0, 1);

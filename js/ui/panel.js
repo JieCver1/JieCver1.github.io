@@ -14,29 +14,47 @@ function elt(tag, text, cls) {
   return e;
 }
 
-const SUB_LIMIT = 12; // entry buttons shown per section; the rest are one click away in the list view
+const SUB_LIMIT = 12;
 
-/* =====================================================================
-   The page UI only: section bar, entry row, entry panel, list view, hints.
-   Navigation decisions live in main.js, which passes the callbacks.
-   ===================================================================== */
 export function createUI({ sections, entryLookup, onSection, onEntry, onBack, onClosePanel, onOutside }) {
   const byId = Object.fromEntries(sections.map((c) => [c.id, c]));
 
-  /* ---------- entry panel ---------- */
-  function showPanel(p) {
+  /* ---------- entry panel (or open book page for Notes) ---------- */
+function showPanel(p) {
+    const isBookPage = p.kind === 'notes';
+    const panel = $('panel');
+    panel.classList.toggle('book-page', isBookPage);
+    document.body.classList.toggle('book-open', isBookPage);
+
     const cover = $('cover');
     cover.innerHTML = '';
-    cover.style.background = `radial-gradient(circle at 30% 20%, ${p.color}, ${p.color}55 45%, #0e1220 100%)`;
-    if (p.img) {
-      const im = elt('img');
-      im.src = p.img;
-      im.alt = p.imgAlt || '';
-      cover.appendChild(im);
+
+    if (isBookPage) {
+      cover.style.background = '';
+      const notesSec = byId.notes;
+      const noteEntries = notesSec ? sortEntries(notesSec.entries).filter(e => e.kind === 'notes') : [];
+      const pageIdx = Math.max(0, noteEntries.findIndex(e => e.id === p.id));
+      const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+      const receiptHead = elt('div', null, 'receipt-head');
+      receiptHead.append(
+        elt('div', `✦ B-612 GRIMOIRE · FOLIO ${numerals[pageIdx] || pageIdx + 1} ✦`, 'receipt-brand'),
+        elt('div', `${p.icon || '📜'} ${p.short}`, 'receipt-stamp')
+      );
+      cover.appendChild(receiptHead);
     } else {
-      cover.appendChild(elt('span', p.icon || '', 'big'));
+      cover.style.background = `radial-gradient(circle at 30% 20%, ${p.color}, ${p.color}55 45%, #0e1220 100%)`;
+      if (p.img) {
+        const im = elt('img');
+        im.src = p.img;
+        im.alt = p.imgAlt || '';
+        cover.appendChild(im);
+      } else {
+        cover.appendChild(elt('span', p.icon || '', 'big'));
+      }
     }
-    $('pMeta').textContent = p.meta || '';
+
+    $('pMeta').textContent = isBookPage ? (p.meta || 'ARCANE ARCHIVE') : (p.meta || '');
     $('pTitle').textContent = p.title;
     fill($('pDesc'), p.desc, t => elt('p', t));
     fill($('pStats'), p.stats, ([v, l]) => { const d = elt('div'); d.append(elt('b', v), elt('span', l)); return d; });
@@ -44,13 +62,16 @@ export function createUI({ sections, entryLookup, onSection, onEntry, onBack, on
     $('pPointsH').textContent = p.pointsTitle || 'Highlights';
     $('pPointsH').style.display = p.points?.length ? '' : 'none';
     fill($('pPoints'), p.points, t => elt('li', t));
+    $('pTechH').textContent = isBookPage ? 'STACK & TOOLS' : 'Built with';
     $('pTechH').style.display = p.tech?.length ? '' : 'none';
     fill($('pTech'), p.tech, t => elt('span', t));
     $('pNote').textContent = p.note || '';
     $('pNote').style.display = p.note ? '' : 'none';
+
     const related = (p.related || []).map((r) => entryLookup(r)).filter(Boolean)
       .map((r) => ({ label: `Related: ${r.short}`, related: r.id }));
-    fill($('pLinks'), [...(p.links || []), ...related], l => {
+    const linksEl = $('pLinks');
+    fill(linksEl, [...(p.links || []), ...related], l => {
       const a = elt('a', l.label, l.ghost || l.related ? 'ghost' : '');
       if (l.related) { a.href = '#'; a.addEventListener('click', (ev) => { ev.preventDefault(); onEntry(l.related); }); }
       else {
@@ -59,16 +80,38 @@ export function createUI({ sections, entryLookup, onSection, onEntry, onBack, on
       }
       return a;
     });
-    $('panel').scrollTop = 0;
-    $('panel').classList.add('open');
-    document.body.classList.add('panel-open');
-    $('panel').setAttribute('aria-hidden', 'false');
-  }
 
+    if (isBookPage && byId.notes) {
+      const bookEntries = sortEntries(byId.notes.entries).filter(e => e.kind === 'notes');
+      const idx = bookEntries.findIndex(e => e.id === p.id);
+      if (bookEntries.length > 1 && idx !== -1) {
+        const navRow = elt('div', null, 'book-turn');
+        const prevBtn = elt('button', '← Prev', 'page-btn');
+        prevBtn.disabled = idx === 0;
+        prevBtn.addEventListener('click', () => onEntry(bookEntries[idx - 1].id));
+
+        const counter = elt('span', `${idx + 1} / ${bookEntries.length}`, 'page-num');
+
+        const nextBtn = elt('button', 'Next →', 'page-btn');
+        nextBtn.disabled = idx === bookEntries.length - 1;
+        nextBtn.addEventListener('click', () => onEntry(bookEntries[idx + 1].id));
+
+        navRow.append(prevBtn, counter, nextBtn);
+        linksEl.appendChild(navRow);
+      }
+    }
+
+    panel.scrollTop = 0;
+    panel.classList.add('open');
+    document.body.classList.add('panel-open');
+    panel.setAttribute('aria-hidden', 'false');
+  }
+  
   function hidePanel() {
-    $('panel').classList.remove('open');
-    document.body.classList.remove('panel-open');
-    $('panel').setAttribute('aria-hidden', 'true');
+    const panel = $('panel');
+    panel.classList.remove('open', 'book-page');
+    document.body.classList.remove('panel-open', 'book-open');
+    panel.setAttribute('aria-hidden', 'true');
   }
 
   $('close').addEventListener('click', () => onClosePanel());
@@ -139,7 +182,7 @@ export function createUI({ sections, entryLookup, onSection, onEntry, onBack, on
     hintTimer = setTimeout(() => h.classList.remove('show'), ms);
   }
 
-  /* ---------- list view: everything, grouped and dated (works at any scale) ---------- */
+  /* ---------- list view: everything, grouped and dated ---------- */
   const list = $('list');
   const listOpen = () => list.classList.contains('open');
   function openList(scrollToCat) {

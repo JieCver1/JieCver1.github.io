@@ -146,3 +146,230 @@ nav .cats .soon { margin-left: 7px; font-size: 10px; padding: 1px 5px; border-ra
   .hint { top: 118px; white-space: normal; width: 86vw; text-align: center; }
   .stats b { font-size: 19px; }
 }
+
+/* ---------- magic filter when inside the Grimoire ---------- */
+body.inside::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 48%, rgba(255, 224, 155, 0.06) 0%, rgba(16, 12, 8, 0.42) 100%);
+  mix-blend-mode: multiply;
+}
+
+/* ---------- single-page magic receipt slip (Notes) ---------- */
+.panel.book-page {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  width: min(440px, 90vw);
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 3px;
+  color: #2c1b0e;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(92, 62, 30, 0.03) 0px,
+      rgba(92, 62, 30, 0.03) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    radial-gradient(circle at 50% 35%, #faf1db 0%, #ede0be 72%, #decba0 100%);
+  border: 1px solid #b59256;
+  box-shadow:
+    inset 0 0 0 4px #f7ecd2,
+    inset 0 0 0 5px rgba(138, 98, 52, 0.35),
+    0 24px 60px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(245, 200, 122, 0.22);
+  transform: translate(-50%, -48%) scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(.2, .9, .25, 1), opacity 0.28s ease;
+}
+
+/* Serrated receipt top & bottom edges */
+.panel.book-page::before,
+.panel.book-page::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 8px;
+  flex: none;
+  background-size: 16px 8px;
+}
+.panel.book-page::before {
+  background-image: radial-gradient(circle at 8px 0, #090d1c 5px, transparent 5.5px);
+}
+.panel.book-page::after {
+  background-image: radial-gradient(circle at 8px 8px, #090d1c 5px, transparent 5.5px);
+}
+
+.panel.book-page.open {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+body.book-open nav {
+  left: 50%;
+  max-width: 94vw;
+}
+
+.panel.book-page .close {
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  background: rgba(110, 71, 27, 0.12);
+  border-color: rgba(110, 71, 27, 0.32);
+  color: #4a2e16;
+}
+.panel.book-page .close:hover {
+  background: rgba(110, 71, 27, 0.24);
+}
+
+/* Receipt header */
+.panel.book-page .cover {
+  height: auto;
+  padding: 14px 26px 10px;
+  overflow: visible;
+  background: transparent;
+}
+.panel.book-page .cover::after {
+  display: none;
+}
+.panel.book-page .receipt-head {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed rgba(110, 71, 27, 0.42);
+}
+.panel.book-page .receipt-brand {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #7d5324;
+}
+.panel.book-page .receipt-stamp {
+  margin-top: 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: #2b1708;
+}
+
+/* Receipt body — compact single-page fit, zero scrollbars */
+.panel.book-page .body {
+  margin-top: 0;
+  padding: 10px 26px 16px;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.panel.book-page .meta {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: #7d5324;
+  text-align: center;
+}
+.panel.book-page h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  line-height: 1.22;
+  color: #231205;
+  text-align: center;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed rgba(110, 71, 27, 0.42);
+}
+.panel.book-page p {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #362210;
+  margin: 0;
+  text-align: left;
+}
+.panel.book-page h3 {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 10.5px;
+  letter-spacing: 1.5px;
+  color: #7d5324;
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(110, 71, 27, 0.35);
+}
+.panel.book-page .chips {
+  gap: 5px;
+}
+.panel.book-page .chips span {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(110, 71, 27, 0.08);
+  border: 1px solid rgba(110, 71, 27, 0.28);
+  color: #3d2410;
+}
+.panel.book-page .note {
+  font-size: 12px;
+  font-style: italic;
+  color: #6b4623;
+  margin: 0;
+}
+.panel.book-page .links {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1.5px dashed rgba(110, 71, 27, 0.42);
+  justify-content: center;
+  gap: 8px;
+}
+.panel.book-page .links a {
+  width: 100%;
+  text-align: center;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #5c2418;
+  color: #faf1db;
+  border: 1px solid #c8a258;
+}
+.panel.book-page .links a:hover {
+  background: #752f20;
+}
+.panel.book-page .book-turn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+.panel.book-page .page-btn {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(110, 71, 27, 0.38);
+  background: rgba(255, 250, 238, 0.6);
+  color: #3d2410;
+  cursor: pointer;
+}
+.panel.book-page .page-btn:hover:not(:disabled) {
+  background: rgba(200, 162, 88, 0.32);
+}
+.panel.book-page .page-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.panel.book-page .page-num {
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  color: #7d5324;
+}

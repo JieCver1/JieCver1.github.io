@@ -2,6 +2,68 @@ import * as THREE from 'three';
 import { V3, mat, glowMat, surfOn, buildIn } from './utils.js';
 import { PALETTE, ACCENT_LIST } from './palette.js';
 
+function makeButterfly(primaryColor = '#8be9fd', accentColor = '#ffdf8e') {
+  const butterfly = new THREE.Group();
+  const bodyMat = mat('#3d2817');
+  const wingMat = mat(primaryColor, {
+    emissive: new THREE.Color(primaryColor),
+    emissiveIntensity: 1.45,
+    side: THREE.DoubleSide
+  });
+  const trimMat = mat(accentColor, {
+    emissive: new THREE.Color(accentColor),
+    emissiveIntensity: 1.75,
+    side: THREE.DoubleSide
+  });
+  wingMat.userData.baseEmissive = 1.45;
+  trimMat.userData.baseEmissive = 1.75;
+
+  // Thorax, abdomen & antennae
+  const thorax = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 8), bodyMat);
+  thorax.rotation.x = Math.PI / 2;
+  butterfly.add(thorax);
+
+  for (const side of [-1, 1]) {
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 5), trimMat);
+    ant.position.set(side * 0.04, 0.07, 0.22);
+    ant.rotation.set(0.55, 0, -side * 0.3);
+    butterfly.add(ant);
+  }
+
+  // Hinged left and right wing pairs
+  const buildWing = (dir) => {
+    const pivot = new THREE.Group();
+
+    const foreWing = new THREE.Mesh(new THREE.CircleGeometry(0.28, 7), wingMat);
+    foreWing.scale.set(1.25, 0.85, 1);
+    foreWing.rotation.x = -Math.PI / 2;
+    foreWing.position.set(dir * 0.27, 0, 0.07);
+
+    const foreTrim = new THREE.Mesh(new THREE.RingGeometry(0.21, 0.27, 7), trimMat);
+    foreTrim.scale.set(1.25, 0.85, 1);
+    foreTrim.rotation.x = -Math.PI / 2;
+    foreTrim.position.set(dir * 0.27, 0.004, 0.07);
+
+    const hindWing = new THREE.Mesh(new THREE.CircleGeometry(0.2, 7), wingMat);
+    hindWing.scale.set(1.0, 0.9, 1);
+    hindWing.rotation.x = -Math.PI / 2;
+    hindWing.position.set(dir * 0.2, -0.005, -0.14);
+
+    const hindTrim = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.19, 7), trimMat);
+    hindTrim.rotation.x = -Math.PI / 2;
+    hindTrim.position.set(dir * 0.2, 0.001, -0.14);
+
+    pivot.add(foreWing, foreTrim, hindWing, hindTrim);
+    return pivot;
+  };
+
+  const wingL = buildWing(-1);
+  const wingR = buildWing(1);
+  butterfly.add(wingL, wingR);
+
+  return { group: butterfly, wingL, wingR, mats: [wingMat, trimMat] };
+}
+
 function shapeBlocks(shape, accent) {
   const A = accent, W = PALETTE.ivory, D = PALETTE.slate, G = PALETTE.grey;
   const B = [];
@@ -88,19 +150,19 @@ function shapeBlocks(shape, accent) {
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, -0.14, 1.65, 0.29, { glow: true });
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, 0.14, 1.65, 0.29, { glow: true });
       return { blocks: B, height: 2.0, size: 2.6 };
-    case 'hangar': { // projects: the aviator's workshop
+    case 'hangar': {
       add(new THREE.BoxGeometry(4.4, 0.3, 3.6), G, 0, 0.15, 0);
       add(new THREE.BoxGeometry(3.4, 1.7, 2.8), W, 0, 1.15, -0.1);
       add(new THREE.BoxGeometry(3.7, 0.16, 1.75), A, 0, 2.38, 0.55, { rotX: -0.5 });
       add(new THREE.BoxGeometry(3.7, 0.16, 1.75), A, 0, 2.38, -0.75, { rotX: 0.5 });
-      add(new THREE.BoxGeometry(1.8, 1.3, 0.08), D, 0, 0.95, 1.32);               // big doors
+      add(new THREE.BoxGeometry(1.8, 1.3, 0.08), D, 0, 0.95, 1.32);
       add(new THREE.BoxGeometry(0.06, 1.3, 0.1), PALETTE.wood, 0, 0.95, 1.36);
-      add(new THREE.BoxGeometry(1.0, 0.28, 0.06), PALETTE.glow, 0, 1.85, 1.33, { glow: true }); // sign
-      add(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 6), D, 1.95, 1.6, 1.3);     // windsock pole
+      add(new THREE.BoxGeometry(1.0, 0.28, 0.06), PALETTE.glow, 0, 1.85, 1.33, { glow: true });
+      add(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 6), D, 1.95, 1.6, 1.3);
       add(new THREE.ConeGeometry(0.16, 0.6, 6), PALETTE.accents.terracotta, 2.25, 2.7, 1.3, { rotZ: Math.PI / 2 });
       return { blocks: B, height: 3.0, size: 4.6 };
     }
-    case 'library': { // notes: the geographer's tower of books
+    case 'library': {
       add(new THREE.CylinderGeometry(1.5, 1.7, 0.3, 8), G, 0, 0.15, 0);
       add(new THREE.CylinderGeometry(1.05, 1.2, 2.6, 8), W, 0, 1.6, 0);
       add(new THREE.BoxGeometry(0.5, 0.9, 0.08), D, 0, 0.75, 1.16);
@@ -108,32 +170,14 @@ function shapeBlocks(shape, accent) {
         add(new THREE.BoxGeometry(0.22, 0.4, 0.08), PALETTE.glow, Math.sin(a) * 1.12, y, Math.cos(a) * 1.12, { glow: true, rotY: a });
       const books = [A, PALETTE.accents.peach, PALETTE.accents.sky, PALETTE.accents.gold];
       books.forEach((c, i) => add(new THREE.BoxGeometry(1.7 - i * 0.25, 0.32, 1.2 - i * 0.12), c, 0, 3.07 + i * 0.32, 0, { rotY: (i - 1.5) * 0.3 }));
-      add(new THREE.SphereGeometry(0.28, 10, 8), PALETTE.accents.sky, 0, 4.6, 0);  // globe
+      add(new THREE.SphereGeometry(0.28, 10, 8), PALETTE.accents.sky, 0, 4.6, 0);
       add(new THREE.CylinderGeometry(0.04, 0.12, 0.2, 6), PALETTE.wood, 0, 4.28, 0);
       return { blocks: B, height: 5.0, size: 3.8 };
     }
-    case 'cardbook': { // notes: a giant magic card book standing on a stone plinth
-      const red = '#9e3b3b', gold = '#d8b25a', cream = '#efe3c4';
-      add(new THREE.CylinderGeometry(1.5, 1.7, 0.5, 10), G, 0, 0.25, 0);
-      add(new THREE.CylinderGeometry(1.05, 1.15, 0.3, 10), W, 0, 0.65, 0);
-      add(new THREE.BoxGeometry(2.3, 3.1, 0.1), red, 0, 2.35, 0.36);            // front cover
-      add(new THREE.BoxGeometry(2.3, 3.1, 0.1), red, 0, 2.35, -0.36);           // back cover
-      add(new THREE.BoxGeometry(0.22, 3.1, 0.82), red, -1.1, 2.35, 0);          // spine
-      add(new THREE.BoxGeometry(2.12, 2.95, 0.62), cream, 0.06, 2.35, 0);       // pages
-      for (const y of [0.85, 3.85]) add(new THREE.BoxGeometry(2.36, 0.08, 0.12), gold, 0, y, 0.38);
-      for (const x of [-1.13, 1.13]) add(new THREE.BoxGeometry(0.08, 3.1, 0.12), gold, x, 2.35, 0.38);
-      add(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 20), gold, 0, 2.6, 0.43, { rotX: Math.PI / 2, glow: true });  // sun emblem
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        add(new THREE.BoxGeometry(0.08, 0.28, 0.04), gold, Math.cos(a) * 0.7, 2.6 + Math.sin(a) * 0.7, 0.43, { rotZ: a - Math.PI / 2 });
-      }
-      add(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), gold, 0, 1.45, 0.43, { rotX: Math.PI / 2 }); // moon disc
-      add(new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), red, 0.1, 1.5, 0.44, { rotX: Math.PI / 2 });  // cuts it into a crescent
-      add(new THREE.BoxGeometry(0.35, 0.5, 0.95), gold, 1.2, 2.35, 0);           // clasp
-      add(new THREE.BoxGeometry(0.55, 0.85, 0.03), gold, 0, 4.6, 0, { glow: true, spin: true }); // a card floating above
-      return { blocks: B, height: 5.1, size: 3.6 };
+    case 'cardbook': {
+      return { custom: 'magicbook', height: 5.2, size: 4.2 };
     }
-    case 'hill': { // events: a grassy hill with a bench and a little telescope
+    case 'hill': {
       add(new THREE.SphereGeometry(2.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.terrain.meadow[1], 0, -0.15, 0, { scaleY: 0.45 });
       add(new THREE.BoxGeometry(1.1, 0.08, 0.36), PALETTE.wood, -0.5, 1.12, 0.2);
       add(new THREE.BoxGeometry(1.1, 0.4, 0.06), PALETTE.wood, -0.5, 1.34, 0.02);
@@ -143,7 +187,7 @@ function shapeBlocks(shape, accent) {
       add(new THREE.OctahedronGeometry(0.22, 0), PALETTE.glow, 0.2, 2.6, -0.4, { glow: true, spin: true });
       return { blocks: B, height: 2.2, size: 4.2 };
     }
-    case 'rbtree': { // a red-black tree: black and red nodes joined by branches
+    case 'rbtree': {
       add(new THREE.BoxGeometry(2.6, 0.2, 1.2), G, 0, 0.1, 0);
       const nodes = [[0, 2.3, 'B'], [-0.75, 1.55, 'R'], [0.75, 1.55, 'B'], [-1.1, 0.8, 'B'], [-0.4, 0.8, 'B'], [1.1, 0.8, 'R']];
       const links = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]];
@@ -155,7 +199,7 @@ function shapeBlocks(shape, accent) {
       for (const [x, y, c] of nodes) add(new THREE.SphereGeometry(0.24, 10, 8), c === 'R' ? '#d9524a' : D, x, y, 0, { glow: c === 'R' });
       return { blocks: B, height: 2.6, size: 2.8 };
     }
-    case 'lamphouse': // experience: a little house with its own street lamp
+    case 'lamphouse':
       add(new THREE.BoxGeometry(2.4, 0.3, 2.2), G, 0, 0.15, 0);
       add(new THREE.BoxGeometry(1.5, 1.2, 1.4), W, -0.2, 0.9, 0);
       add(new THREE.ConeGeometry(1.3, 0.9, 4), A, -0.2, 1.95, 0, { rotY: Math.PI / 4 });
@@ -165,7 +209,7 @@ function shapeBlocks(shape, accent) {
       add(new THREE.ConeGeometry(0.2, 0.18, 4), D, 0.95, 2.48, 0.55, { rotY: Math.PI / 4 });
       add(new THREE.BoxGeometry(0.24, 0.26, 0.24), PALETTE.glow, 0.95, 2.26, 0.55, { glow: true });
       return { blocks: B, height: 2.7, size: 2.8 };
-    case 'bookshelf': { // notes: a shelf of books with a small globe on top
+    case 'bookshelf': {
       add(new THREE.BoxGeometry(2.4, 0.3, 1.6), G, 0, 0.15, 0);
       add(new THREE.BoxGeometry(1.9, 1.9, 0.12), PALETTE.woodDark, 0, 1.25, -0.3);
       for (const x of [-0.92, 0.92]) add(new THREE.BoxGeometry(0.1, 1.9, 0.6), PALETTE.woodDark, x, 1.25, -0.06);
@@ -185,24 +229,15 @@ function shapeBlocks(shape, accent) {
       return { blocks: B, height: 2.7, size: 2.8 };
     }
     case 'about':
-    
     default:
-      add(new THREE.CylinderGeometry(2.2, 2.6, 0.6, 7), G, 0, 0.3, 0);
-      add(new THREE.CylinderGeometry(1.6, 1.9, 0.5, 7), W, 0, 0.85, 0);
-      add(new THREE.CylinderGeometry(0.5, 0.7, 1.2, 7), W, 0, 1.7, 0);
-      add(new THREE.OctahedronGeometry(1.0, 0), A, 0, 3.6, 0, { glow: true, spin: true, hover: true });
-      return { blocks: B, height: 4.8, size: 4.2 };
+      return { custom: 'butterflypedestal', height: 4.8, size: 4.2 };
 
     case 'rose': {
-      // Returns custom-built rose group handled in createBuildings, or build via blocks:
       return { custom: 'rose', height: 3.6, size: 3.4 };
     }
   }
-  
 }
 
-// A building as a static model (no grow-in animation), e.g. for the miniatures in the workshop.
-// Returns { group, mats, height, size }.
 export function makeModel(shape, color) {
   const { blocks = [], height = 2, size = 2.6 } = shapeBlocks(shape, color);
   const group = new THREE.Group(), mats = [];
@@ -219,12 +254,6 @@ export function makeModel(shape, color) {
   return { group, mats, height, size };
 }
 
-/* =====================================================================
-   createBuildings(ctx, entries, opts)
-   ctx:  a planet context { id, group, radius, mapK } (B-612 or a category planet)
-   opts: { category, positions (Map id → [x, z] from autoLayout), belt (overflow entries), startTime }
-   Buildings are children of ctx.group, so they move with their planet.
-   ===================================================================== */
 export function createBuildings(ctx, entries, { category = {}, positions = new Map(), belt = [], startTime = 1.8 } = {}) {
   const pickables = [];
   const objs = {};
@@ -239,7 +268,7 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
     const shape = p.shape || (p.featured ? category.featuredShape : category.shape) || 'hut';
 
     let S;
-    if (inBelt) { // overflow: a ring of small floating models around the planet
+    if (inBelt) {
       const k = belt.indexOf(p), a = (k / belt.length) * Math.PI * 2;
       const rb = ctx.radius * 1.75;
       const n = new V3(0, 1, 0), fwd = new V3(Math.cos(a), 0, Math.sin(a));
@@ -260,11 +289,186 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
     const step = minor ? 0.06 : 0.12;
     const mats = [], spinners = [];
 
-if (custom === 'rose') {
+    if (custom === 'magicbook') {
+      const root = new THREE.Group();
+
+      const stoneDark = mat('#4e5466');
+      const stoneLight = mat(PALETTE.ivory);
+      const leather = mat('#6e2538', { roughness: 0.65 });
+      const leatherTrim = mat('#471523');
+      const gold = mat('#f5c87a', { roughness: 0.3, metalness: 0.45 });
+      const parchment = mat('#f7eed6', { emissive: new THREE.Color('#ffdf9e'), emissiveIntensity: 0.22 });
+      const runeGlow = mat('#ffdf8e', { emissive: new THREE.Color('#ffcf6b'), emissiveIntensity: 1.7 });
+      const arcaneAqua = mat('#8be9fd', { emissive: new THREE.Color('#64d8f5'), emissiveIntensity: 1.6 });
+
+      parchment.userData.baseEmissive = 0.22;
+      runeGlow.userData.baseEmissive = 1.7;
+      arcaneAqua.userData.baseEmissive = 1.6;
+      mats.push(leather, gold, parchment, runeGlow, arcaneAqua);
+
+      const step1 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.35, 10), stoneDark);
+      step1.position.y = 0.175;
+      const step2 = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 0.28, 10), stoneLight);
+      step2.position.y = 0.49;
+
+      const baseRing = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.04, 6, 36), runeGlow);
+      baseRing.rotation.x = Math.PI / 2;
+      baseRing.position.y = 0.37;
+      root.add(step1, step2, baseRing);
+
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const px = Math.cos(a) * 1.48, pz = Math.sin(a) * 1.48;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), stoneDark);
+        post.position.set(px, 0.72, pz);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), runeGlow);
+        cap.position.set(px, 1.26, pz);
+        root.add(post, cap);
+      }
+
+      const tome = new THREE.Group();
+      tome.position.set(0, 2.35, 0.05);
+      tome.rotation.x = 0.42;
+      root.add(tome);
+
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.35, 10), leatherTrim);
+      spine.rotation.x = Math.PI / 2;
+      spine.position.y = -0.06;
+      tome.add(spine);
+      for (const z of [-0.85, 0, 0.85]) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.03, 6, 14, Math.PI), gold);
+        band.rotation.z = Math.PI;
+        band.position.set(0, -0.06, z);
+        tome.add(band);
+      }
+
+      for (const dir of [-1, 1]) {
+        const wing = new THREE.Group();
+        wing.rotation.z = -dir * 0.24;
+
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.1, 2.36), leather);
+        cover.position.set(dir * 0.76, -0.04, 0);
+
+        const goldEdge = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.04, 2.4), gold);
+        goldEdge.position.set(dir * 0.76, -0.09, 0);
+
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.22, 2.18), parchment);
+        pages.position.set(dir * 0.72, 0.1, 0);
+
+        const sigilRing = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.34, 20), dir < 0 ? runeGlow : arcaneAqua);
+        sigilRing.rotation.x = -Math.PI / 2;
+        sigilRing.position.set(dir * 0.74, 0.22, -0.15);
+
+        const sigilCore = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), runeGlow);
+        sigilCore.rotation.x = -Math.PI / 2;
+        sigilCore.position.set(dir * 0.74, 0.225, -0.15);
+
+        for (let r = 0; r < 3; r++) {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.75 - (r % 2) * 0.2, 0.015, 0.07), gold);
+          line.position.set(dir * 0.74, 0.22, 0.4 + r * 0.22);
+          wing.add(line);
+        }
+
+        for (const cz of [-1.14, 1.14]) {
+          const corner = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.24), gold);
+          corner.position.set(dir * 1.42, -0.03, cz);
+          wing.add(corner);
+        }
+
+        wing.add(cover, goldEdge, pages, sigilRing, sigilCore);
+        tome.add(wing);
+      }
+
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.03), runeGlow);
+      ribbon.position.set(0.06, -0.45, 1.18);
+      ribbon.rotation.x = -0.25;
+      tome.add(ribbon);
+
+      const flutterGroup = new THREE.Group();
+      flutterGroup.position.set(0, 2.75, 0.05);
+      root.add(flutterGroup);
+
+      const sheetGeo = new THREE.BoxGeometry(0.72, 0.02, 0.96);
+      const sheetL = new THREE.Mesh(sheetGeo, parchment);
+      sheetL.position.set(-0.34, 0.15, 0);
+      sheetL.rotation.z = 0.35;
+      const sheetR = new THREE.Mesh(sheetGeo, parchment);
+      sheetR.position.set(0.32, 0.38, -0.08);
+      sheetR.rotation.z = -0.42;
+      flutterGroup.add(sheetL, sheetR);
+
+      // Flying glowing butterfly replacing the center rhombus
+      const bf = makeButterfly('#8be9fd', '#ffdf8e');
+      bf.group.scale.setScalar(1.45);
+      bf.group.position.set(0, 4.35, 0);
+      bf.group.rotation.x = 0.22;
+      mats.push(...bf.mats);
+      root.add(bf.group);
+
+      const haloGroup = new THREE.Group();
+      haloGroup.position.set(0, 4.15, 0);
+      root.add(haloGroup);
+
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 6, 32), runeGlow);
+      halo.rotation.x = Math.PI / 2.3;
+      haloGroup.add(halo);
+
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const mote = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), i % 2 ? runeGlow : arcaneAqua);
+        mote.position.set(Math.cos(a) * 1.15, Math.sin(i * 1.7) * 0.35, Math.sin(a) * 1.15);
+        haloGroup.add(mote);
+      }
+
+      spinners.push({ mesh: tome, baseY: 2.35, hover: true });
+      spinners.push({ mesh: flutterGroup, baseY: 2.75, sway: true });
+      spinners.push({ mesh: haloGroup, baseY: 4.15, hover: false });
+      spinners.push({ mesh: bf.group, baseY: 4.35, butterfly: bf });
+
+      root.traverse((m) => {
+        if (m.isMesh) {
+          m.userData.pid = p.id;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          pickables.push(m);
+        }
+      });
+
+      group.add(root);
+      buildIn(root, buildCursor, { dur: 0.75, drop: 3.5 });
+    } else if (custom === 'butterflypedestal') {
+      const root = new THREE.Group();
+      const ped1 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.6, 7), mat(PALETTE.grey));
+      ped1.position.y = 0.3;
+      const ped2 = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.5, 7), mat(PALETTE.ivory));
+      ped2.position.y = 0.85;
+      const ped3 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 1.2, 7), mat(PALETTE.ivory));
+      ped3.position.y = 1.7;
+      root.add(ped1, ped2, ped3);
+
+      const bf = makeButterfly(p.color || '#f5c87a', '#fff4d8');
+      bf.group.scale.setScalar(2.4);
+      bf.group.position.set(0, 3.6, 0);
+      bf.group.rotation.x = 0.25;
+      mats.push(...bf.mats);
+      root.add(bf.group);
+
+      spinners.push({ mesh: bf.group, baseY: 3.6, butterfly: bf });
+
+      root.traverse((m) => {
+        if (m.isMesh) {
+          m.userData.pid = p.id;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          pickables.push(m);
+        }
+      });
+      group.add(root);
+      buildIn(root, buildCursor, { dur: 0.7, drop: 3.5 });
+    } else if (custom === 'rose') {
       const rose = new THREE.Group();
       rose.scale.setScalar(1.75);
 
-      // Stepped wooden pedestal + brass cloche ring
       const woodDark = mat('#7c5836');
       const woodLight = mat('#b08a5a');
       const brass = mat('#e5b963', { roughness: 0.35, metalness: 0.4 });
@@ -277,12 +481,10 @@ if (custom === 'rose') {
       rim.position.y = 0.22;
       rose.add(plinth, base, rim);
 
-      // Everything inside the cloche (sways gently)
       const living = new THREE.Group();
       living.position.y = 0.22;
       rose.add(living);
 
-      // Gently curved stem
       const stemMat = mat('#498244');
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0, 0),
@@ -293,7 +495,6 @@ if (custom === 'rose') {
       const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.032, 5, false), stemMat);
       living.add(stem);
 
-      // Two proud little thorns
       const thornGeo = new THREE.ConeGeometry(0.028, 0.09, 4);
       const thorn1 = new THREE.Mesh(thornGeo, stemMat);
       thorn1.position.set(-0.055, 0.36, 0.02);
@@ -303,7 +504,6 @@ if (custom === 'rose') {
       thorn2.rotation.z = -1.1;
       living.add(thorn1, thorn2);
 
-      // Sculpted two-segment leaves
       const leafMat = mat('#5ea050');
       const makeLeaf = (dir) => {
         const lg = new THREE.Group();
@@ -325,7 +525,6 @@ if (custom === 'rose') {
       leafL.rotation.y = -0.35;
       living.add(leafR, leafL);
 
-      // Green calyx sepals cradling the flower head
       const bloom = new THREE.Group();
       bloom.position.set(0.01, 0.96, 0);
       bloom.rotation.z = -0.08;
@@ -340,7 +539,6 @@ if (custom === 'rose') {
         bloom.add(sepal);
       }
 
-      // Layered rose petals (outer crimson, middle scarlet, inner glowing bud)
       const outerRed = mat('#b83535', { emissive: new THREE.Color('#b83535'), emissiveIntensity: 0.25 });
       const midRed = mat('#e04b44', { emissive: new THREE.Color('#e04b44'), emissiveIntensity: 0.45 });
       const coreRed = mat('#ff6e5e', { emissive: new THREE.Color('#ff5a4e'), emissiveIntensity: 0.7 });
@@ -349,13 +547,11 @@ if (custom === 'rose') {
       coreRed.userData.baseEmissive = 0.7;
       mats.push(outerRed, midRed, coreRed);
 
-      // Inner spiral bud
       const bud = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), coreRed);
       bud.scale.set(0.95, 1.45, 0.95);
       bud.position.y = 0.11;
       bloom.add(bud);
 
-      // Middle ring (5 cupped petals)
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + 0.3;
         const pet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.035), midRed);
@@ -365,7 +561,6 @@ if (custom === 'rose') {
         bloom.add(pet);
       }
 
-      // Outer ring (6 open petals)
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         const pet = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.035), outerRed);
@@ -375,13 +570,11 @@ if (custom === 'rose') {
         bloom.add(pet);
       }
 
-      // One fallen petal resting on the wooden base
       const fallen = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.09), outerRed);
       fallen.position.set(0.32, 0.23, 0.24);
       fallen.rotation.y = 0.7;
       rose.add(fallen);
 
-      // True bell-jar glass cloche (cylinder wall + hemispherical dome + glass finial)
       const glassMat = new THREE.MeshStandardMaterial({
         color: '#dff4ff',
         transparent: true,
@@ -398,7 +591,6 @@ if (custom === 'rose') {
       knob.position.y = 1.81;
       rose.add(wall, dome, knob);
 
-      // Register gentle sway animation
       spinners.push({ mesh: living, baseY: 0.22, sway: true });
 
       rose.traverse((m) => {
@@ -438,7 +630,6 @@ if (custom === 'rose') {
     group.add(hit);
     pickables.push(hit);
 
-    // only featured buildings get a real light; each light costs rendering time on every pixel
     let pl = { intensity: 0 };
     if (!minor) {
       pl = new THREE.PointLight(p.color, 0, 9, 2);
@@ -446,7 +637,7 @@ if (custom === 'rose') {
       group.add(pl);
     }
 
-    const readyAt = buildCursor + (custom ? 0.7 : blocks.length * step + 0.55);
+    const readyAt = buildCursor + (custom ? 0.75 : blocks.length * step + 0.55);
     buildCursor += minor ? 0.25 : 0.4;
 
     const labelEl = document.createElement('div');
@@ -468,10 +659,10 @@ if (custom === 'rose') {
       spinners,
       light: pl,
       hoverAmt: 0,
-      localPos: S.pos.clone(), // in the planet's space
+      localPos: S.pos.clone(),
       n: S.n,
       fwd: S.fwd,
-      basePos: S.pos.clone(),  // world space, refreshed every frame
+      basePos: S.pos.clone(),
       wN: S.n.clone(),
       wFwd: S.fwd.clone()
     };

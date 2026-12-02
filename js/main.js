@@ -97,7 +97,6 @@ const activeCtl = () => (view.mode === 'inside' ? view.room.controls : controls)
 const ZERO = new V3();
 let camTween = null, followFn = null;
 const lastCenter = new V3();
-// pos/target are absolute, or relative to follow() when a follow function is given. Resolves when done.
 function flyTo(pos, target, dur = 1.4, follow = null) {
   if (camTween) camTween.resolve();
   followFn = follow;
@@ -148,6 +147,14 @@ async function enterRoom(secId) {
   room.camera.position.copy(room.view.pos).add(new V3(0, 0.8, 5));
   room.controls.target.copy(room.view.target);
   room.onEnter?.();
+
+  // Crisp native/retina resolution when reading inside the Grimoire
+  const isBook = secId === 'notes';
+  renderer.setPixelRatio(isBook ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL);
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  syncDither();
+
   ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
   for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
   fade(false);
@@ -164,6 +171,12 @@ async function swapToOutside() {
   view.room = null;
   renderPass.scene = scene;
   renderPass.camera = camera;
+
+  renderer.setPixelRatio(1 / PIXEL);
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  syncDither();
+
   ui.setInside(false);
   const lm = lms.objs[`lm-${secId}`];
   if (lm) { const d = doorView(lm); camera.position.copy(d.pos); controls.target.copy(d.target); }
@@ -199,12 +212,19 @@ async function openEntry(id) {
   Music.chime();
 
   if (sec.view === 'room') {
+    const alreadyInBook = view.mode === 'inside' && sec.room === 'cardbook';
     await enterRoom(secId);
     const it = view.room.items[id];
     if (!it) return;
+    if (sec.room === 'cardbook') {
+      if (alreadyInBook && it.data.links?.[0]?.url) {
+        window.open(it.data.links[0].url, '_blank', 'noopener');
+      }
+      return;
+    }
     ui.showPanel(it.data);
     const pos = it.focus.pos.clone(), target = it.focus.target.clone();
-    if (!isMobile) { pos.x += 2.2; target.x += 2.2; } // keep the item left of the panel
+    if (!isMobile) { pos.x += 2.2; target.x += 2.2; }
     return flyTo(pos, target, 1.0);
   }
 
@@ -235,11 +255,13 @@ function closePanelOnly() {
   ui.hidePanel();
 }
 
-// closing a panel returns to the overview of the section you're in
 function closeEntry() {
   if (!view.activeId) return;
   closePanelOnly();
-  if (view.mode === 'inside') return flyTo(view.room.view.pos.clone(), view.room.view.target.clone(), 1.0);
+  if (view.mode === 'inside') {
+    if (view.room.secId === 'notes') return;
+    return flyTo(view.room.view.pos.clone(), view.room.view.target.clone(), 1.0);
+  }
   const sec = byId[view.section];
   if (sec.view === 'sky') { const v = skyView(); return flyTo(v.pos, v.target, 1.2); }
   if (sec.view === 'moonlet') { const v = moonletView(); return flyTo(v.pos, v.target, 1.2, moonlet.center); }
@@ -259,7 +281,6 @@ function back() {
   if (view.mode === 'inside' || view.section !== 'home') return goOutside();
 }
 
-// navigation steps run one after another, so a click during a transition is queued, not lost
 let navQueue = Promise.resolve();
 const queued = (fn) => (...args) => (navQueue = navQueue.then(() => fn(...args)).catch((e) => console.error(e)));
 
@@ -300,7 +321,6 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   else if (view.activeId) queued(closeEntry)();
 });
 
-// returns { kind: 'landmark' | 'entry' | 'planet', id } or null
 function pick() {
   if (!worldReady || view.busy) return null;
   raycaster.setFromCamera(pointer, activeCam());
@@ -362,7 +382,6 @@ function animate() {
   moonlet.update(t, dt);
   scene.updateMatrixWorld();
 
-  // camera: fly, then keep following the moonlet when it's the focus
   const center = followFn ? followFn() : null;
   if (camTween) {
     camTween.t += dt;
@@ -387,19 +406,18 @@ function animate() {
   const activeId = view.activeId;
 
   if (view.mode === 'inside') {
-    // ---- inside a landmark ----
     const room = view.room;
     room.update(t, dt);
+    const hideLabels = room.secId === 'notes';
     for (const id in room.items) {
       const it = room.items[id];
       hoverMats(it, id === hoverId || id === activeId ? 1 : 0, dt);
       const near = it.anchor.distanceTo(room.camera.position) < 11 || it.data.featured;
-      const show = activeId ? id === activeId : (near || id === hoverId);
+      const show = !hideLabels && (activeId ? id === activeId : (near || id === hoverId));
       placeLabel(it.labelEl, it.anchor, !view.busy && show);
       it.labelEl.classList.toggle('hover', id === hoverId || id === activeId);
     }
   } else {
-    // ---- outside: the rose, landmarks, moonlet, stars ----
     for (const id in outsideObjs) {
       const o = outsideObjs[id];
       hoverMats(o, id === hoverId || id === activeId ? 1 : 0, dt);
@@ -418,7 +436,16 @@ function animate() {
       o.wFwd.copy(o.fwd).transformDirection(pm);
 
       for (const s of o.spinners) {
-        if (s.sway) {
+        if (s.butterfly) {
+          const bf = s.butterfly;
+          const flap = Math.sin(t * 11.5) * 0.78;
+          bf.wingL.rotation.z = flap;
+          bf.wingR.rotation.z = -flap;
+          s.mesh.position.x = Math.sin(t * 1.3) * 0.35;
+          s.mesh.position.z = Math.sin(t * 2.6) * 0.18;
+          if (t > o.readyAt) s.mesh.position.y = s.baseY + Math.sin(t * 2.1) * 0.22;
+          s.mesh.rotation.y = Math.cos(t * 1.3) * 0.45;
+        } else if (s.sway) {
           s.mesh.rotation.z = Math.sin(t * 1.4) * 0.045;
           s.mesh.rotation.x = Math.cos(t * 1.1) * 0.03;
         } else {
@@ -427,7 +454,6 @@ function animate() {
         }
       }
 
-      // which labels to show: stars only when looking at the sky; everything else in the home view
       const inSky = o.planetId === 'events';
       const onLevel = activeId ? id === activeId : (inSky ? view.section === 'events' : view.section !== 'events');
       tmp2.copy(o.basePos).addScaledVector(o.wN, o.height + (o.minor ? 0.7 : 1.1) + lift);
@@ -437,7 +463,6 @@ function animate() {
     }
   }
 
-  // story props on B-612
   for (const sm of story.smokes) sm.puffs.forEach((p, i) => {
     const k = (t * 0.3 + sm.off + i / sm.puffs.length) % 1;
     p.position.set(Math.sin(t + i) * 0.15 * k, sm.top + k * 1.6, Math.cos(t * 0.7 + i) * 0.1 * k);
@@ -502,7 +527,6 @@ function animate() {
     pr.scarfTail2.rotation.x = 0.54 + Math.sin(t * 3.1) * 0.1;
   }
 
-  // sky lanterns
   for (const L of lanterns) {
     L.life += dt;
     if (L.life >= L.dur) resetLantern(L, false);
@@ -513,7 +537,6 @@ function animate() {
     L.m.scale.setScalar(Math.max(0.0001, sc));
   }
 
-  // space motion
   for (const c of clouds) c.pivot.rotation.y += c.speed * dt;
   for (const o of orbits) o.holder.rotation.y += o.speed * dt;
   for (const it of orbitItems) {
@@ -532,7 +555,6 @@ function animate() {
   nebula.rotation.y = t * 0.002;
   stars.rotation.y = t * 0.002;
 
-  // shooting stars
   const s = shooting;
   s.next -= dt;
   if (s.next <= 0 && s.life >= s.dur) { spawnShootingStar(); s.next = rand(3, 7); }
@@ -552,6 +574,8 @@ addEventListener('resize', () => {
     cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
   }
+  const isBook = view.mode === 'inside' && view.room?.secId === 'notes';
+  renderer.setPixelRatio(isBook ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL);
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   syncDither();
