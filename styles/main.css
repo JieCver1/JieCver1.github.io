@@ -83,7 +83,17 @@ nav .more { color: var(--muted); }
 .label.minor { font-size: 11px; font-weight: 500; padding: 3px 9px; color: #d6dbe4; }
 .label.ready { opacity: 1; }
 .label.hover { background: var(--accent); color: #06150d; border-color: transparent; }
-.label.planet-label { font-size: 13px; padding: 6px 12px; border-color: rgba(245, 200, 122, .35); }
+.label.landmark-label { font-size: 13px; padding: 6px 12px; border-color: rgba(245, 200, 122, .35); }
+
+/* ---------- going inside ---------- */
+.fade { position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0; transition: opacity .35s steps(6);
+  background-color: #0b1020; background-image: radial-gradient(rgba(245, 200, 122, .18) 1px, transparent 1.5px); background-size: 6px 6px; }
+.fade.on { opacity: 1; }
+.pill.outside { position: fixed; top: 92px; left: 28px; z-index: 6; }
+.pill.outside[hidden] { display: none; }
+.pill.outside #roomName { color: var(--muted); margin-left: 6px; }
+body.inside .hint { top: 140px; }
+nav .cats .soon { margin-left: 7px; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(245, 200, 122, .18); color: var(--accent); }
 
 /* ---------- project panel ---------- */
 .panel { position: fixed; top: 0; right: 0; height: 100%; width: min(460px, 100vw); z-index: 10;
@@ -129,6 +139,8 @@ nav .more { color: var(--muted); }
 .loader .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 
 @media (max-width: 640px) {
+  .pill.outside { top: 132px; left: 16px; }
+  body.inside .hint { top: 176px; }
   header { flex-direction: column; gap: 10px; padding: 16px; }
   .brand h1 { font-size: 22px; }
   .hint { top: 118px; white-space: normal; width: 86vw; text-align: center; }

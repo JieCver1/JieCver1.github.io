@@ -6,7 +6,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 export function createPostFX(renderer, scene, camera) {
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
   composer.addPass(new OutputPass());
 
   // retro look: limited colour levels with ordered (Bayer) dithering
@@ -29,5 +30,5 @@ export function createPostFX(renderer, scene, camera) {
   const syncDither = () => renderer.getDrawingBufferSize(ditherPass.uniforms.uRes.value);
   syncDither();
 
-  return { composer, syncDither };
+  return { composer, syncDither, renderPass };
 }

@@ -4,9 +4,9 @@
 
 This is my personal portfolio, designed as a tiny pixel-art universe you can fly through. The design is inspired by
 *Le Petit Prince* (*The Little Prince*) by Antoine de Saint-Exupéry: a small home planet with a rose under a glass
-dome, little neighbouring worlds that each have one keeper, and a sky full of stars that seem to laugh.
+dome, a few buildings that each keep one part of my story, a moonlet close by, and a sky full of stars that seem to laugh.
 
-Drag to look around, click a planet to visit it, click a building to read about it, and press **Esc** to go back.
+Drag to look around, click a building to step inside, click an item to read about it, and press **Esc** to go back.
 The **☰ List** button shows everything as a plain list.
 
 > This is a fan-inspired homage. It is not affiliated with the book, its author or its publishers. The story and its
@@ -27,68 +27,75 @@ The **☰ List** button shows everything as a plain list.
 - 🪑 a small chair facing the sunrise, for watching sunsets
 - 🐑 a sheep next to its box with air holes
 - 🏮 sky lanterns floating up like wishes
+- 🛠️ 🔭 📚 🏮 ✨ one landmark for each part of the portfolio (see below), joined to the rose by stone paths
 
 **In orbit and in the sky**
 - ⭐ stars that pulse as if laughing, crystals, potions, rune rings and spell books
 - 🪨 two small asteroids: one with a lamp post, one with a king's throne
-- ✈️ the aviator's red biplane looping around the planet
+- ✈️ the aviator's red biplane looping around the planet (and a second one parked by the workshop)
+- 🏮 the Everlight moonlet, a small companion moon with a lighthouse
 - 🌙 a cratered moon with a little flag, a sparkling dust ring, shooting stars, and a warm dusk nebula with a distant sunrise
 
 **Atmosphere**
 - crisp pixel-art rendering with a soft retro dither
 - 🎵 original ambient background music, generated live in the browser (toggle with the **Music** button)
-- one shared warm colour palette for every planet
+- one shared warm colour palette for everything, inside and out
+- a pixel-dither fade when you step into or out of a building
 
 ---
 
 ## 🗺️ How the portfolio is organised
 
-B-612 is home: it's about *who I am*. Each other kind of content gets its own small world on a shared orbit around it.
-A world only appears once it has at least one entry.
+B-612 is home. Every part of the portfolio is a landmark on it (or close to it). Click a landmark to step **inside**:
+each interior holds that section's items, and clicking an item opens its story.
 
-| World | What lives there | Rule of thumb |
-|---|---|---|
-| 🌹 **B-612** (home) | About me, skills, languages, links | *Is it about me?* |
-| 🛠️ **The Workshop** | personal, course and competition projects | *Is it something I built?* |
-| 🏮 **The Lamplighter's planet** | jobs, internships, research-assistant roles | *Was I employed to do it?* |
-| 📚 **The Geographer's planet** | course note collections, study guides, thesis and research | *Is it knowledge I collected?* |
-| ✨ **The Constellation** | hackathons, conferences, talks, competitions (one star per event) | *Did it happen on a date?* |
-| 🏮 **Everlight** | the Discord community I run | *Is it about people I bring together?* |
+| Section | Landmark | Inside | Rule of thumb |
+|---|---|---|---|
+| 🌹 **About me** | the rose under its glass dome | my profile | *Is it about me?* |
+| 🛠️ **Projects** | the aviator's workshop (hangar + biplane) | each project is a small model on a workbench | *Is it something I built?* |
+| 🔭 **Research** | the observatory dome | each research topic is a glowing star chart on the wall | *Is it research I'm doing?* |
+| 📚 **Notes** | the geographer's library | each notes collection is a glowing book on the shelves | *Is it knowledge I collected?* |
+| 🏮 **Experience** | the lamplighter's hall | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
+| ✨ **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
+| 🏮 **Everlight** | a moonlet orbiting B-612, with a lighthouse | the community | *Is it about people I bring together?* |
 
-**How it grows:** each entry becomes one building. Featured entries get a big building and the rest get small ones.
-They are placed automatically: featured first, then newest first. A planet grows as entries are added. Past 24
-buildings, the oldest small entries float in a belt around their planet, and they always stay in the List view.
+**How it grows:** B-612 itself never fills up. New items go *inside* the landmarks, and each room gets deeper or
+wider as it needs more tables, shelves or lanterns. Every landmark is always visible; a section with nothing yet shows
+a "soon" tag and a *Coming soon* sign inside. The **☰ List** view shows everything, whatever the size.
 
 ---
 
 ## 📁 Repository structure
 
 ```
-index.html                page shell (header, panels, list view)
+index.html                page shell (header, panels, list view, fade overlay)
 styles/main.css           all UI styling
 img/                      cover images for project panels
 js/
-  main.js                 scene, camera, render loop, clicking and hovering
+  main.js                 scene, cameras, going inside/outside, clicking, render loop
   data/                   ← all the content lives here
-    categories.js         the universe map: which worlds exist and where they orbit
-    home.js               B-612: About me
-    projects.js           the Workshop
-    experience.js         the Lamplighter's planet (empty for now)
-    notes.js              the Geographer's planet
-    events.js             the Constellation (empty for now)
+    categories.js         the map of B-612: each section, its landmark and its interior
+    home.js               About me (the rose)
+    projects.js           the workshop
+    notes.js              the observatory (kind: 'research') and the library (everything else)
+    experience.js         the lamplighter's hall (empty for now)
+    events.js             the constellation above the stargazing hill (empty for now)
     community.js          Everlight
   world/
     palette.js            the single shared colour palette
-    planet.js             B-612 terrain and the story props
-    miniPlanet.js         the builder for the small category planets + automatic layout
-    buildings.js          building models and placement
-    system.js             puts the category planets on their shared orbit
+    planet.js             B-612 terrain, stone paths and the story props
+    landmarks.js          the section landmarks on B-612
+    rooms.js              the interiors: workshop, observatory, library, lamp hall
+    buildings.js          building models (also used for the workshop miniatures)
+    moonlet.js            Everlight's moonlet and its orbit
     everlight.js          the Everlight lighthouse sanctuary
+    miniPlanet.js         small-planet builder (used by the moonlet) + ordering helpers
     constellation.js      event stars
-    space.js              nebula, stars, orbits, moon, biplane
+    space.js              nebula, stars, orbits, moon, orbiting biplane
+    biplane.js            the aviator's biplane model
     postfx.js             pixel-art dithering pass
     utils.js              maths helpers
-  ui/panel.js             navigation bar, entry panel, list view
+  ui/panel.js             section bar, entry panel, list view, hints
   audio/synth.js          the generated background music
 ```
 
@@ -105,7 +112,7 @@ a new job goes in `experience.js`:
 }
 ```
 
-The planet, building, label, navigation button and list item are all created automatically.
+The item in the right interior, its label, its navigation button and its list entry are all created automatically.
 
 ### Run it locally
 It is a static site with no build step. Serve the folder with any static server, for example:
@@ -121,14 +128,14 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 ## 🚧 Status: what's still in progress
 
 - [x] B-612 home planet with the story props, orbits, music and pixel-art look
-- [x] Workshop planet with my projects
-- [x] Geographer's planet with my thesis research and interview-prep notes
-- [x] Everlight community planet in the shared palette
-- [x] Automatic layout, a navigation bar for each world, and a List view
-- [ ] **Work experience:** add my jobs and internships (the Lamplighter's planet appears once there's one)
-- [ ] **Academic notes:** add my course note collections to the Geographer's planet
-- [ ] **Events:** add the hackathons, conferences and talks I took part in (the Constellation appears once there's one)
-- [ ] **More personal projects** on the Workshop
+- [x] Landmarks for every section, with interiors you can step into
+- [x] Workshop with my projects, observatory with my thesis research, library with my interview-prep notes
+- [x] Everlight moonlet in the shared palette
+- [x] Automatic room layouts, a section bar, and a List view
+- [ ] **Work experience:** add my jobs and internships (the lamplighter's hall lights a lantern for each)
+- [ ] **Academic notes:** add my course note collections to the library
+- [ ] **Events:** add the hackathons, conferences and talks I took part in (each becomes a star above the hill)
+- [ ] **More personal projects** in the workshop
 - [ ] **Contact and CV on B-612:** LinkedIn, email and a downloadable CV
 - [ ] **Everlight:** replace the placeholder Discord invite link
 - [ ] Screenshots and project images for more panels

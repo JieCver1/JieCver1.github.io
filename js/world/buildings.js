@@ -88,6 +88,40 @@ function shapeBlocks(shape, accent) {
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, -0.14, 1.65, 0.29, { glow: true });
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, 0.14, 1.65, 0.29, { glow: true });
       return { blocks: B, height: 2.0, size: 2.6 };
+    case 'hangar': { // projects: the aviator's workshop
+      add(new THREE.BoxGeometry(4.4, 0.3, 3.6), G, 0, 0.15, 0);
+      add(new THREE.BoxGeometry(3.4, 1.7, 2.8), W, 0, 1.15, -0.1);
+      add(new THREE.BoxGeometry(3.7, 0.16, 1.75), A, 0, 2.38, 0.55, { rotX: -0.5 });
+      add(new THREE.BoxGeometry(3.7, 0.16, 1.75), A, 0, 2.38, -0.75, { rotX: 0.5 });
+      add(new THREE.BoxGeometry(1.8, 1.3, 0.08), D, 0, 0.95, 1.32);               // big doors
+      add(new THREE.BoxGeometry(0.06, 1.3, 0.1), PALETTE.wood, 0, 0.95, 1.36);
+      add(new THREE.BoxGeometry(1.0, 0.28, 0.06), PALETTE.glow, 0, 1.85, 1.33, { glow: true }); // sign
+      add(new THREE.CylinderGeometry(0.04, 0.05, 2.6, 6), D, 1.95, 1.6, 1.3);     // windsock pole
+      add(new THREE.ConeGeometry(0.16, 0.6, 6), PALETTE.accents.terracotta, 2.25, 2.7, 1.3, { rotZ: Math.PI / 2 });
+      return { blocks: B, height: 3.0, size: 4.6 };
+    }
+    case 'library': { // notes: the geographer's tower of books
+      add(new THREE.CylinderGeometry(1.5, 1.7, 0.3, 8), G, 0, 0.15, 0);
+      add(new THREE.CylinderGeometry(1.05, 1.2, 2.6, 8), W, 0, 1.6, 0);
+      add(new THREE.BoxGeometry(0.5, 0.9, 0.08), D, 0, 0.75, 1.16);
+      for (const y of [1.8, 2.5]) for (const a of [-0.5, 0.5])
+        add(new THREE.BoxGeometry(0.22, 0.4, 0.08), PALETTE.glow, Math.sin(a) * 1.12, y, Math.cos(a) * 1.12, { glow: true, rotY: a });
+      const books = [A, PALETTE.accents.peach, PALETTE.accents.sky, PALETTE.accents.gold];
+      books.forEach((c, i) => add(new THREE.BoxGeometry(1.7 - i * 0.25, 0.32, 1.2 - i * 0.12), c, 0, 3.07 + i * 0.32, 0, { rotY: (i - 1.5) * 0.3 }));
+      add(new THREE.SphereGeometry(0.28, 10, 8), PALETTE.accents.sky, 0, 4.6, 0);  // globe
+      add(new THREE.CylinderGeometry(0.04, 0.12, 0.2, 6), PALETTE.wood, 0, 4.28, 0);
+      return { blocks: B, height: 5.0, size: 3.8 };
+    }
+    case 'hill': { // events: a grassy hill with a bench and a little telescope
+      add(new THREE.SphereGeometry(2.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.terrain.meadow[1], 0, -0.15, 0, { scaleY: 0.45 });
+      add(new THREE.BoxGeometry(1.1, 0.08, 0.36), PALETTE.wood, -0.5, 1.12, 0.2);
+      add(new THREE.BoxGeometry(1.1, 0.4, 0.06), PALETTE.wood, -0.5, 1.34, 0.02);
+      for (const x of [-0.95, -0.05]) add(new THREE.BoxGeometry(0.06, 0.3, 0.3), PALETTE.woodDark, x, 0.95, 0.2);
+      for (const a of [0, 2.1, 4.2]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), D, 0.8 + Math.cos(a) * 0.18, 1.2, 0.1 + Math.sin(a) * 0.18, { rotZ: Math.cos(a) * 0.25, rotX: -Math.sin(a) * 0.25 });
+      add(new THREE.CylinderGeometry(0.1, 0.14, 0.8, 8), A, 0.85, 1.75, 0.1, { rotZ: 0.9 });
+      add(new THREE.OctahedronGeometry(0.22, 0), PALETTE.glow, 0.2, 2.6, -0.4, { glow: true, spin: true });
+      return { blocks: B, height: 2.2, size: 4.2 };
+    }
     case 'lamphouse': // experience: a little house with its own street lamp
       add(new THREE.BoxGeometry(2.4, 0.3, 2.2), G, 0, 0.15, 0);
       add(new THREE.BoxGeometry(1.5, 1.2, 1.4), W, -0.2, 0.9, 0);
@@ -132,6 +166,24 @@ function shapeBlocks(shape, accent) {
     }
   }
   
+}
+
+// A building as a static model (no grow-in animation), e.g. for the miniatures in the workshop.
+// Returns { group, mats, height, size }.
+export function makeModel(shape, color) {
+  const { blocks = [], height = 2, size = 2.6 } = shapeBlocks(shape, color);
+  const group = new THREE.Group(), mats = [];
+  for (const b of blocks) {
+    const m = mat(b.color, b.glow ? { emissive: new THREE.Color(b.color), emissiveIntensity: 1.4 } : {});
+    m.userData.baseEmissive = b.glow ? 1.4 : 0;
+    mats.push(m);
+    const mesh = new THREE.Mesh(b.geo, m);
+    mesh.position.set(b.x, b.y, b.z);
+    mesh.rotation.set(b.rotX || 0, b.rotY || 0, b.rotZ || 0);
+    if (b.scaleY) mesh.scale.y = b.scaleY;
+    group.add(mesh);
+  }
+  return { group, mats, height, size };
 }
 
 /* =====================================================================
@@ -336,6 +388,7 @@ if (custom === 'rose') {
         if (b.rotY) mesh.rotation.y = b.rotY;
         if (b.rotZ) mesh.rotation.z = b.rotZ;
         if (b.rotX) mesh.rotation.x = b.rotX;
+        if (b.scaleY) mesh.scale.y = b.scaleY;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData.pid = p.id;

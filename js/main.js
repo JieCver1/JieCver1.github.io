@@ -1,17 +1,22 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CATEGORIES, visibleCategories } from './data/categories.js';
+import { CATEGORIES, SECTION_OF } from './data/categories.js';
 import { V3, UP, R, HOME_CTX, easeOutBack, easeInOut, rand, builders, surf } from './world/utils.js';
 import { createBuildings } from './world/buildings.js';
 import { createPlanetAndProps } from './world/planet.js';
 import { createSpace } from './world/space.js';
-import { createSystem } from './world/system.js';
+import { createLandmarks } from './world/landmarks.js';
+import { createMoonlet } from './world/moonlet.js';
+import { createConstellation } from './world/constellation.js';
+import { createRoom } from './world/rooms.js';
 import { createPostFX } from './world/postfx.js';
-import { initMusicUI } from './audio/synth.js';
+import { initMusicUI, Music } from './audio/synth.js';
 import { createUI } from './ui/panel.js';
 
 const $ = (id) => document.getElementById(id);
 const isMobile = matchMedia('(max-width: 640px)').matches;
+const sections = CATEGORIES;
+const byId = Object.fromEntries(sections.map((s) => [s.id, s]));
 
 // ---------- renderer / scene / camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -26,23 +31,22 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 600);
-// home view: B-612 in front, the category planets around it on their shared orbit
-const HOME_POS = new V3(0, isMobile ? 70 : 52, isMobile ? 104 : 80);
-const HOME_TARGET = new V3(0, 0, 0);
-camera.position.set(0, 110, 190);
+const HOME_POS = new V3(0, isMobile ? 52 : 38, isMobile ? 64 : 50);
+const HOME_TARGET = new V3(0, 2, 0);
+camera.position.set(0, 90, 160);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 6;
-controls.maxDistance = 160;
+controls.maxDistance = 120;
 controls.maxPolarAngle = Math.PI * 0.9;
 controls.enablePan = false;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.3;
+controls.autoRotateSpeed = 0.35;
 controls.target.copy(HOME_TARGET);
 
-const { composer, syncDither } = createPostFX(renderer, scene, camera);
+const { composer, syncDither, renderPass } = createPostFX(renderer, scene, camera);
 
 // ---------- lights ----------
 scene.add(new THREE.HemisphereLight(0xffe8cc, 0x34465e, 0.9));
@@ -57,39 +61,217 @@ const rim = new THREE.DirectionalLight(0xffc48a, 1.0);
 rim.position.set(12, 6, -40);
 scene.add(rim);
 
-// ---------- B-612 (home) ----------
+// ---------- B-612: the rose, the landmarks and the story ----------
 const { nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds } = createSpace(scene);
 
 const world = new THREE.Group();
 scene.add(world);
 const homeCtx = { ...HOME_CTX, group: world };
-const homeCat = CATEGORIES.find((c) => c.type === 'home');
-const home = createBuildings(homeCtx, homeCat.entries, { category: homeCat, startTime: 1.8 });
-const { planet, story, lanterns, resetLantern } = createPlanetAndProps(world, homeCat.entries, home.objs);
+const home = createBuildings(homeCtx, byId.home.entries, { category: byId.home, startTime: 1.8 });
+const lms = createLandmarks(homeCtx, sections, { startTime: 2.2 });
+const { planet, story, lanterns, resetLantern } =
+  createPlanetAndProps(world, [...byId.home.entries, ...lms.entries], { ...home.objs, ...lms.objs });
 
-// ---------- the other categories, each its own small planet ----------
-const system = createSystem(scene, CATEGORIES, { startTime: 3.2 });
+// Everlight's moonlet, and the event constellation in the sky above B-612
+const moonlet = createMoonlet(scene, byId.community, { startTime: 3.4 });
+const skyGroup = new THREE.Group();
+skyGroup.position.set(0, 27, -4);
+scene.add(skyGroup);
+const sky = byId.events.entries.length
+  ? createConstellation({ id: 'events', group: skyGroup }, byId.events.entries, { startTime: 3.8 })
+  : { objs: {}, pickables: [], readyTime: 0 };
 
-const entryObjs = { ...home.objs, ...system.objs };
-const WORLD_READY = Math.max(home.readyTime, system.readyTime);
+const outsideObjs = { ...home.objs, ...lms.objs, ...moonlet.objs, ...sky.objs };
+const WORLD_READY = Math.max(home.readyTime, lms.readyTime, moonlet.readyTime, sky.readyTime);
+const entryData = (id) => outsideObjs[id]?.data || sections.flatMap((s) => s.entries).find((e) => e.id === id);
 
-// ---------- audio & UI ----------
-initMusicUI();
+// ---------- rooms (built the first time you step inside) ----------
+const rooms = {};
+const getRoom = (secId) => (rooms[secId] ||= createRoom(byId[secId], renderer.domElement));
 
+const view = { mode: 'outside', room: null, section: 'home', activeId: null, busy: false };
+const activeCam = () => (view.mode === 'inside' ? view.room.camera : camera);
+const activeCtl = () => (view.mode === 'inside' ? view.room.controls : controls);
+
+// ---------- camera flights ----------
 const ZERO = new V3();
 let camTween = null, followFn = null;
 const lastCenter = new V3();
-// pos/target are absolute, or relative to follow() when a follow function is given
+// pos/target are absolute, or relative to follow() when a follow function is given. Resolves when done.
 function flyTo(pos, target, dur = 1.4, follow = null) {
+  if (camTween) camTween.resolve();
   followFn = follow;
-  camTween = { t: 0, dur, fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pos, target, follow };
-  if (follow) lastCenter.copy(follow());
+  const cam = activeCam(), ctl = activeCtl();
+  return new Promise((resolve) => {
+    camTween = { t: 0, dur, cam, ctl, fromPos: cam.position.clone(), fromTarget: ctl.target.clone(), pos, target, follow, resolve };
+    if (follow) lastCenter.copy(follow());
+  });
 }
-const planetCenter = (id) => system.planets[id].group.getWorldPosition(new V3());
 
+const fadeEl = $('fade');
+const fade = (on) => new Promise((r) => { fadeEl.classList.toggle('on', on); setTimeout(r, 380); });
+
+function doorView(o) {
+  const target = o.basePos.clone().addScaledVector(o.wN, o.height * 0.35);
+  const dir = o.wN.clone().multiplyScalar(0.55).addScaledVector(o.wFwd, 0.85).normalize();
+  return { pos: target.clone().addScaledVector(dir, o.size * 1.3 + 2.5), target };
+}
+function moonletView() {
+  const r = moonlet.ctx.radius;
+  const out = moonlet.center().setY(0).normalize();
+  const dir = out.multiplyScalar(0.7).addScaledVector(UP, 0.75).normalize();
+  return { pos: dir.multiplyScalar((r * 2.6 + 9) * (isMobile ? 1.6 : 1)), target: new V3(0, r * 0.45, 0) };
+}
+function skyView() {
+  const hill = lms.objs['lm-events'];
+  const pos = hill.basePos.clone().addScaledVector(hill.wN, 4.5).addScaledVector(hill.wFwd, 3);
+  return { pos, target: skyGroup.position.clone() };
+}
+
+/* ---------- going inside and back out ---------- */
+async function enterRoom(secId) {
+  if (view.mode === 'inside' && view.room.secId === secId) return;
+  view.busy = true;
+  if (view.mode === 'inside') await swapToOutside();
+  const lm = lms.objs[`lm-${secId}`];
+  if (lm) { const d = doorView(lm); await flyTo(d.pos, d.target, 1.1); }
+  await fade(true);
+  const room = getRoom(secId);
+  room.camera.aspect = innerWidth / innerHeight;
+  room.camera.updateProjectionMatrix();
+  view.mode = 'inside';
+  view.room = room;
+  renderPass.scene = room.scene;
+  renderPass.camera = room.camera;
+  controls.enabled = false;
+  room.controls.enabled = true;
+  room.camera.position.copy(room.view.pos).add(new V3(0, 0.8, 5));
+  room.controls.target.copy(room.view.target);
+  ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
+  for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
+  fade(false);
+  await flyTo(room.view.pos.clone(), room.view.target.clone(), 1.0);
+  view.busy = false;
+}
+
+async function swapToOutside() {
+  const secId = view.room.secId;
+  await fade(true);
+  view.room.controls.enabled = false;
+  for (const it of Object.values(view.room.items)) it.labelEl.classList.remove('ready');
+  view.mode = 'outside';
+  view.room = null;
+  renderPass.scene = scene;
+  renderPass.camera = camera;
+  ui.setInside(false);
+  const lm = lms.objs[`lm-${secId}`];
+  if (lm) { const d = doorView(lm); camera.position.copy(d.pos); controls.target.copy(d.target); }
+  fade(false);
+}
+
+/* ---------- navigation (called by the UI and by clicks) ---------- */
+async function goSection(secId) {
+  const sec = byId[secId];
+  closePanelOnly();
+  view.section = secId;
+  ui.setSection(secId);
+  if (sec.view === 'room') return enterRoom(secId);
+  if (view.mode === 'inside') await swapToOutside();
+  if (sec.view === 'rose') return flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 1.6);
+  if (sec.view === 'sky') {
+    const v = skyView();
+    await flyTo(v.pos, v.target, 1.8);
+    if (!sec.entries.length) ui.hint('✨ Events — coming soon: one star for every hackathon, conference and talk.');
+    return;
+  }
+  if (sec.view === 'moonlet') { const v = moonletView(); return flyTo(v.pos, v.target, 1.8, moonlet.center); }
+}
+
+async function openEntry(id) {
+  const secId = SECTION_OF[id];
+  const sec = byId[secId];
+  if (!sec) return;
+  if (view.section !== secId) { view.section = secId; ui.setSection(secId); }
+  const data = entryData(id);
+  view.activeId = id;
+  ui.setActiveEntry(id);
+  Music.chime();
+
+  if (sec.view === 'room') {
+    await enterRoom(secId);
+    const it = view.room.items[id];
+    if (!it) return;
+    ui.showPanel(it.data);
+    const pos = it.focus.pos.clone(), target = it.focus.target.clone();
+    if (!isMobile) { pos.x += 2.2; target.x += 2.2; } // keep the item left of the panel
+    return flyTo(pos, target, 1.0);
+  }
+
+  if (view.mode === 'inside') await swapToOutside();
+  const o = outsideObjs[id];
+  ui.showPanel(data);
+  if (!o) return;
+  const target = o.basePos.clone().addScaledVector(o.wN, o.height * 0.45);
+  const dir = o.wN.clone().multiplyScalar(0.8).addScaledVector(o.wFwd, 0.6).normalize();
+  const dist = o.planetId === 'events' ? 8 : (o.minor ? 10 : 15);
+  const camPos = target.clone().addScaledVector(dir, dist);
+  if (!isMobile) {
+    const right = new V3().crossVectors(dir, o.wN).normalize();
+    target.addScaledVector(right, -3);
+    camPos.addScaledVector(right, -3);
+  }
+  o.hop = 0;
+  if (o.planetId === 'community') {
+    const c = moonlet.center();
+    return flyTo(camPos.sub(c), target.sub(c), 1.4, moonlet.center);
+  }
+  return flyTo(camPos, target);
+}
+
+function closePanelOnly() {
+  view.activeId = null;
+  ui.setActiveEntry(null);
+  ui.hidePanel();
+}
+
+// closing a panel returns to the overview of the section you're in
+function closeEntry() {
+  if (!view.activeId) return;
+  closePanelOnly();
+  if (view.mode === 'inside') return flyTo(view.room.view.pos.clone(), view.room.view.target.clone(), 1.0);
+  const sec = byId[view.section];
+  if (sec.view === 'sky') { const v = skyView(); return flyTo(v.pos, v.target, 1.2); }
+  if (sec.view === 'moonlet') { const v = moonletView(); return flyTo(v.pos, v.target, 1.2, moonlet.center); }
+  return flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 1.4);
+}
+
+async function goOutside() {
+  closePanelOnly();
+  if (view.mode === 'inside') { view.busy = true; await swapToOutside(); view.busy = false; }
+  view.section = 'home';
+  ui.setSection('home');
+  return flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 1.6);
+}
+
+function back() {
+  if (view.activeId) return closeEntry();
+  if (view.mode === 'inside' || view.section !== 'home') return goOutside();
+}
+
+// navigation steps run one after another, so a click during a transition is queued, not lost
+let navQueue = Promise.resolve();
+const queued = (fn) => (...args) => (navQueue = navQueue.then(() => fn(...args)).catch((e) => console.error(e)));
+
+// ---------- audio & UI ----------
+initMusicUI();
 const ui = createUI({
-  categories: visibleCategories(), entryObjs, planets: system.planets,
-  controls, isMobile, HOME_POS, HOME_TARGET, flyTo, planetCenter
+  sections,
+  entryLookup: (id) => entryData(id),
+  onSection: queued(goSection),
+  onEntry: queued(openEntry),
+  onBack: queued(back),
+  onClosePanel: queued(closeEntry),
+  onOutside: queued(goOutside)
 });
 
 // ---------- interaction ----------
@@ -97,7 +279,7 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2(9, 9);
 let hovered = null, worldReady = false;
 const canHover = matchMedia('(hover: hover)').matches;
-const pickList = [planet, ...home.pickables, ...system.pickables, ...system.planetMeshes];
+const outsidePick = [planet, ...home.pickables, ...lms.pickables, ...moonlet.pickables, moonlet.mesh, ...sky.pickables];
 
 addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
@@ -111,18 +293,22 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / innerHeight) * 2 + 1;
   const hit = pick();
-  if (hit?.kind === 'entry') ui.openEntry(hit.id);
-  else if (hit?.kind === 'planet') ui.focusCategory(hit.id);
-  else if (ui.activeId) ui.closeEntry();
+  if (hit?.kind === 'landmark') queued(goSection)(hit.id);
+  else if (hit?.kind === 'entry') queued(openEntry)(hit.id);
+  else if (hit?.kind === 'planet') queued(goSection)(hit.id);
+  else if (view.activeId) queued(closeEntry)();
 });
 
-// returns { kind: 'entry' | 'planet', id } or null
+// returns { kind: 'landmark' | 'entry' | 'planet', id } or null
 function pick() {
-  if (!worldReady) return null;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(pickList, false)[0];
+  if (!worldReady || view.busy) return null;
+  raycaster.setFromCamera(pointer, activeCam());
+  const list = view.mode === 'inside' ? view.room.pickables : outsidePick;
+  const hit = raycaster.intersectObjects(list, false)[0];
   if (!hit) return null;
-  if (hit.object.userData.pid) return { kind: 'entry', id: hit.object.userData.pid };
+  const pid = hit.object.userData.pid;
+  if (pid?.startsWith('lm-')) return { kind: 'landmark', id: pid.slice(3) };
+  if (pid) return { kind: 'entry', id: pid };
   if (hit.object.userData.planet) return { kind: 'planet', id: hit.object.userData.planet };
   return null;
 }
@@ -134,12 +320,20 @@ const tmp = new V3(), tmp2 = new V3(), tmpA = new V3(), tmpB = new V3();
 
 $('bar').style.width = '100%';
 setTimeout(() => $('loader').classList.add('done'), 350);
-flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 4.0);
+flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 3.6);
 
 function placeLabel(el, worldPos, visible) {
-  tmp.copy(worldPos).project(camera);
+  tmp.copy(worldPos).project(activeCam());
   el.classList.toggle('ready', visible && tmp.z < 1);
   el.style.transform = `translate(-50%, -100%) translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`;
+}
+
+function hoverMats(o, want, dt) {
+  o.hoverAmt += (want - o.hoverAmt) * Math.min(1, dt * 8);
+  for (const m of o.mats) {
+    if (!m.userData.baseEmissive) m.emissive.set(o.data.color);
+    m.emissiveIntensity = (m.userData.baseEmissive || 0) + o.hoverAmt * 0.22;
+  }
 }
 
 function animate() {
@@ -164,88 +358,82 @@ function animate() {
     $('nav').classList.add('ready');
   }
 
-  // move the planets first, then everything that depends on their world positions
-  system.update(t, dt);
+  moonlet.update(t, dt);
   scene.updateMatrixWorld();
 
-  // camera: fly, then keep following the focused planet as it orbits
+  // camera: fly, then keep following the moonlet when it's the focus
   const center = followFn ? followFn() : null;
   if (camTween) {
     camTween.t += dt;
     const k = easeInOut(Math.min(1, camTween.t / camTween.dur));
     const base = camTween.follow ? center : ZERO;
-    camera.position.lerpVectors(camTween.fromPos, tmpA.copy(camTween.pos).add(base), k);
-    controls.target.lerpVectors(camTween.fromTarget, tmpB.copy(camTween.target).add(base), k);
-    if (k >= 1) camTween = null;
-  } else if (center) {
+    camTween.cam.position.lerpVectors(camTween.fromPos, tmpA.copy(camTween.pos).add(base), k);
+    camTween.ctl.target.lerpVectors(camTween.fromTarget, tmpB.copy(camTween.target).add(base), k);
+    if (k >= 1) { const r = camTween.resolve; camTween = null; r(); }
+  } else if (center && view.mode === 'outside') {
     tmpA.subVectors(center, lastCenter);
     camera.position.add(tmpA);
     controls.target.add(tmpA);
   }
   if (center) lastCenter.copy(center);
-  controls.enabled = !camTween;
-  controls.update();
+  controls.enabled = view.mode === 'outside' && !camTween;
+  if (view.room) view.room.controls.enabled = view.mode === 'inside' && !camTween;
+  activeCtl().update();
 
   const h = (worldReady && !camTween && canHover) ? pick() : null;
   if (hoverKey(h) !== hoverKey(hovered)) { hovered = h; renderer.domElement.style.cursor = h ? 'pointer' : 'grab'; }
-  const hoverEntry = hovered?.kind === 'entry' ? hovered.id : null;
-  const hoverPlanet = hovered?.kind === 'planet' ? hovered.id : null;
+  const hoverId = hovered?.kind === 'entry' ? hovered.id : hovered?.kind === 'landmark' ? `lm-${hovered.id}` : null;
+  const activeId = view.activeId;
 
-  const activeId = ui.activeId, focusId = ui.focusId;
-
-  // entries (buildings, the lighthouse, stars)
-  for (const id in entryObjs) {
-    const o = entryObjs[id];
-    const want = (id === hoverEntry || id === activeId) ? 1 : 0;
-    o.hoverAmt += (want - o.hoverAmt) * Math.min(1, dt * 8);
-    for (const m of o.mats) {
-      if (!m.userData.baseEmissive) m.emissive.set(o.data.color);
-      m.emissiveIntensity = (m.userData.baseEmissive || 0) + o.hoverAmt * 0.22;
+  if (view.mode === 'inside') {
+    // ---- inside a landmark ----
+    const room = view.room;
+    room.update(t, dt);
+    for (const id in room.items) {
+      const it = room.items[id];
+      hoverMats(it, id === hoverId || id === activeId ? 1 : 0, dt);
+      const near = it.anchor.distanceTo(room.camera.position) < 11 || it.data.featured;
+      const show = activeId ? id === activeId : (near || id === hoverId);
+      placeLabel(it.labelEl, it.anchor, !view.busy && show);
+      it.labelEl.classList.toggle('hover', id === hoverId || id === activeId);
     }
-    o.light.intensity = o.hoverAmt * 25 + (t > o.readyAt ? 4 : 0);
-
-    let lift = o.hoverAmt * 0.35;
-    if (o.hop !== undefined) {
-      o.hop += dt;
-      lift += Math.max(0, Math.sin(Math.min(o.hop, 0.6) / 0.6 * Math.PI)) * 0.8;
-      if (o.hop > 0.6) delete o.hop;
-    }
-    o.group.position.copy(o.localPos).addScaledVector(o.n, lift);
-    o.group.scale.setScalar((o.inBelt ? 0.55 : 1) * (1 + o.hoverAmt * 0.04));
-    if (o.inBelt) o.group.position.y += Math.sin(t * 0.9 + o.localPos.x) * 0.3;
-
-    // world-space position + normal (the planet may be moving)
-    const pm = o.group.parent.matrixWorld;
-    o.basePos.copy(o.localPos).applyMatrix4(pm);
-    o.wN.copy(o.n).transformDirection(pm);
-    o.wFwd.copy(o.fwd).transformDirection(pm);
-
-    for (const s of o.spinners) {
-      if (s.sway) {
-        s.mesh.rotation.z = Math.sin(t * 1.4) * 0.045;
-        s.mesh.rotation.x = Math.cos(t * 1.1) * 0.03;
-      } else {
-        s.mesh.rotation.y += dt * (s.hover ? 0.9 : 1.6);
-        if (s.hover && t > o.readyAt) s.mesh.position.y = s.baseY + Math.sin(t * 1.6) * 0.25;
+  } else {
+    // ---- outside: the rose, landmarks, moonlet, stars ----
+    for (const id in outsideObjs) {
+      const o = outsideObjs[id];
+      hoverMats(o, id === hoverId || id === activeId ? 1 : 0, dt);
+      o.light.intensity = o.hoverAmt * 25 + (t > o.readyAt ? 4 : 0);
+      let lift = o.hoverAmt * 0.35;
+      if (o.hop !== undefined) {
+        o.hop += dt;
+        lift += Math.max(0, Math.sin(Math.min(o.hop, 0.6) / 0.6 * Math.PI)) * 0.8;
+        if (o.hop > 0.6) delete o.hop;
       }
+      o.group.position.copy(o.localPos).addScaledVector(o.n, o.isLandmark ? lift * 0.3 : lift);
+      o.group.scale.setScalar((o.inBelt ? 0.55 : 1) * (1 + o.hoverAmt * (o.isLandmark ? 0.02 : 0.04)));
+      const pm = o.group.parent.matrixWorld;
+      o.basePos.copy(o.localPos).applyMatrix4(pm);
+      o.wN.copy(o.n).transformDirection(pm);
+      o.wFwd.copy(o.fwd).transformDirection(pm);
+
+      for (const s of o.spinners) {
+        if (s.sway) {
+          s.mesh.rotation.z = Math.sin(t * 1.4) * 0.045;
+          s.mesh.rotation.x = Math.cos(t * 1.1) * 0.03;
+        } else {
+          s.mesh.rotation.y += dt * (s.hover ? 0.9 : 1.6);
+          if (s.hover && t > o.readyAt) s.mesh.position.y = s.baseY + Math.sin(t * 1.6) * 0.25;
+        }
+      }
+
+      // which labels to show: stars only when looking at the sky; everything else in the home view
+      const inSky = o.planetId === 'events';
+      const onLevel = activeId ? id === activeId : (inSky ? view.section === 'events' : view.section !== 'events');
+      tmp2.copy(o.basePos).addScaledVector(o.wN, o.height + (o.minor ? 0.7 : 1.1) + lift);
+      const facing = inSky || tmp.subVectors(activeCam().position, tmp2).normalize().dot(o.wN) > 0.05;
+      placeLabel(o.labelEl, tmp2, !view.busy && onLevel && facing && t > o.readyAt);
+      o.labelEl.classList.toggle('hover', id === hoverId || id === activeId);
     }
-
-    // labels: home entries in the home view, a planet's entries when that planet is focused
-    const onLevel = activeId ? id === activeId : (o.planetId === (focusId || 'home'));
-    tmp2.copy(o.basePos).addScaledVector(o.wN, o.height + (o.minor ? 0.7 : 1.1) + lift);
-    const checkFacing = !o.inBelt && o.planetId !== 'events';
-    const facing = !checkFacing || tmp.subVectors(camera.position, tmp2).normalize().dot(o.wN) > 0.05;
-    placeLabel(o.labelEl, tmp2, onLevel && facing && t > o.readyAt);
-    o.labelEl.classList.toggle('hover', id === hoverEntry || id === activeId);
-  }
-
-  // planet name labels in the home view
-  for (const id in system.planets) {
-    const p = system.planets[id];
-    p.group.getWorldPosition(p.center);
-    tmp2.copy(p.center).addScaledVector(UP, p.ctx.radius + 3);
-    placeLabel(p.labelEl, tmp2, worldReady && !focusId && !activeId);
-    p.labelEl.classList.toggle('hover', id === hoverPlanet);
   }
 
   // story props on B-612
@@ -359,8 +547,10 @@ function animate() {
 animate();
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  for (const cam of [camera, ...Object.values(rooms).map((r) => r.camera)]) {
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+  }
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   syncDither();

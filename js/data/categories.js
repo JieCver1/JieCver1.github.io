@@ -6,26 +6,32 @@ import { EVENTS } from './events.js';
 import { COMMUNITY } from './community.js';
 
 /* =====================================================================
-   THE UNIVERSE MAP — one entry per category.
-   B-612 is home (who I am). Every other category is its own small planet
-   (or the constellation) on a shared orbit around B-612. A category is only
-   shown once it has at least one entry.
+   THE MAP OF B-612 — one entry per section.
+   Each section is a landmark on B-612 (or close to it). Clicking it shows
+   that section's items:
 
-     type:   'home' | 'planet' | 'everlight' | 'constellation'
-     angle:  fixed place on the shared orbit (radians) — new categories never shuffle the old ones
-     seed:   terrain noise seed (same palette, different landscape)
-     shape:  default building for normal entries; featuredShape for featured ones
+     view: 'rose'    → the rose at the centre of B-612 (About me)
+           'room'    → go inside the landmark; `room` picks the interior
+           'sky'     → look up at the constellation above B-612 (one star per event)
+           'moonlet' → fly to the small moon that orbits B-612 (Everlight)
+     landmark: { shape, pos: [x, z] } — building model and its spot on B-612 (0,0 = north pole)
+
+   Sections always show, even when empty: their interior says "coming soon".
    ===================================================================== */
 export const CATEGORIES = [
-  { id: 'home', type: 'home', name: 'B-612', nav: 'Home', icon: '🌹', entries: HOME },
-  { id: 'projects', type: 'planet', name: 'The Workshop', nav: 'Projects', icon: '🛠️', angle: 0.35, seed: 3.1,
-    shape: 'hut', featuredShape: 'lab', entries: PROJECTS },
-  { id: 'experience', type: 'planet', name: "The Lamplighter's planet", nav: 'Experience', icon: '🏮', angle: 1.9, seed: 5.7,
-    shape: 'lamphouse', featuredShape: 'lamphouse', entries: EXPERIENCE },
-  { id: 'notes', type: 'planet', name: "The Geographer's planet", nav: 'Notes & research', icon: '📚', angle: 3.3, seed: 8.2,
-    shape: 'bookshelf', featuredShape: 'dome', entries: NOTES },
-  { id: 'events', type: 'constellation', name: 'The Constellation', nav: 'Events', icon: '✨', angle: 4.35, entries: EVENTS },
-  { id: 'community', type: 'everlight', name: 'Everlight', nav: 'Everlight', icon: '🏮', angle: 5.3, seed: 1.7, entries: COMMUNITY }
+  { id: 'home', view: 'rose', name: 'B-612', nav: 'About me', icon: '🌹', entries: HOME },
+  { id: 'projects', view: 'room', room: 'workshop', name: "The aviator's workshop", nav: 'Projects', icon: '🛠️',
+    color: '#86b6d6', landmark: { shape: 'hangar', pos: [7, -4.5] }, entries: PROJECTS },
+  { id: 'research', view: 'room', room: 'observatory', name: 'The observatory', nav: 'Research', icon: '🔭',
+    color: '#e8907e', landmark: { shape: 'dome', pos: [0, 8.5] }, entries: NOTES.filter((e) => e.kind === 'research') },
+  { id: 'notes', view: 'room', room: 'library', name: "The geographer's library", nav: 'Notes', icon: '📚',
+    color: '#8cc7a6', landmark: { shape: 'library', pos: [-7.5, 4.5] }, entries: NOTES.filter((e) => e.kind !== 'research') },
+  { id: 'experience', view: 'room', room: 'lamphall', name: "The lamplighter's hall", nav: 'Experience', icon: '🏮',
+    color: '#f2c46d', landmark: { shape: 'lamphouse', pos: [-7, -4.5] }, entries: EXPERIENCE },
+  { id: 'events', view: 'sky', name: 'The stargazing hill', nav: 'Events', icon: '✨',
+    color: '#e8a87c', landmark: { shape: 'hill', pos: [7.5, 4.5] }, entries: EVENTS },
+  { id: 'community', view: 'moonlet', name: 'Everlight', nav: 'Everlight', icon: '🏮', entries: COMMUNITY }
 ];
 
-export const visibleCategories = () => CATEGORIES.filter((c) => c.entries.length > 0);
+// which section an entry belongs to
+export const SECTION_OF = Object.fromEntries(CATEGORIES.flatMap((c) => c.entries.map((e) => [e.id, c.id])));
