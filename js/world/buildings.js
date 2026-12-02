@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { mat, surf, buildIn } from './utils.js';
+import { V3, mat, glowMat, surfOn, buildIn } from './utils.js';
+import { PALETTE, ACCENT_LIST } from './palette.js';
 
 function shapeBlocks(shape, accent) {
-  const A = accent, W = '#f3efe6', D = '#2f2b45', G = '#9aa3b8';
+  const A = accent, W = PALETTE.ivory, D = PALETTE.slate, G = PALETTE.grey;
   const B = [];
   const add = (geo, color, x, y, z, extra = {}) => B.push({ geo, color, x, y, z, ...extra });
   switch (shape) {
@@ -87,6 +88,35 @@ function shapeBlocks(shape, accent) {
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, -0.14, 1.65, 0.29, { glow: true });
       add(new THREE.BoxGeometry(0.12, 0.12, 0.05), A, 0.14, 1.65, 0.29, { glow: true });
       return { blocks: B, height: 2.0, size: 2.6 };
+    case 'lamphouse': // experience: a little house with its own street lamp
+      add(new THREE.BoxGeometry(2.4, 0.3, 2.2), G, 0, 0.15, 0);
+      add(new THREE.BoxGeometry(1.5, 1.2, 1.4), W, -0.2, 0.9, 0);
+      add(new THREE.ConeGeometry(1.3, 0.9, 4), A, -0.2, 1.95, 0, { rotY: Math.PI / 4 });
+      add(new THREE.BoxGeometry(0.42, 0.7, 0.06), D, -0.2, 0.65, 0.72);
+      add(new THREE.BoxGeometry(0.3, 0.3, 0.06), PALETTE.glow, -0.65, 1.0, 0.72, { glow: true });
+      add(new THREE.CylinderGeometry(0.05, 0.06, 2.0, 6), D, 0.95, 1.3, 0.55);
+      add(new THREE.ConeGeometry(0.2, 0.18, 4), D, 0.95, 2.48, 0.55, { rotY: Math.PI / 4 });
+      add(new THREE.BoxGeometry(0.24, 0.26, 0.24), PALETTE.glow, 0.95, 2.26, 0.55, { glow: true });
+      return { blocks: B, height: 2.7, size: 2.8 };
+    case 'bookshelf': { // notes: a shelf of books with a small globe on top
+      add(new THREE.BoxGeometry(2.4, 0.3, 1.6), G, 0, 0.15, 0);
+      add(new THREE.BoxGeometry(1.9, 1.9, 0.12), PALETTE.woodDark, 0, 1.25, -0.3);
+      for (const x of [-0.92, 0.92]) add(new THREE.BoxGeometry(0.1, 1.9, 0.6), PALETTE.woodDark, x, 1.25, -0.06);
+      for (const y of [0.35, 0.95, 1.55, 2.15]) add(new THREE.BoxGeometry(1.9, 0.08, 0.6), PALETTE.wood, 0, y, -0.06);
+      const bookCols = [A, ...ACCENT_LIST];
+      let n = 0;
+      for (const y of [0.39, 0.99, 1.59]) {
+        let x = -0.8;
+        while (x < 0.75) {
+          const w = 0.12 + ((n * 37) % 5) * 0.03, h = 0.36 + ((n * 53) % 4) * 0.04;
+          add(new THREE.BoxGeometry(w, h, 0.42), bookCols[n % bookCols.length], x + w / 2, y + h / 2, -0.04);
+          x += w + 0.03; n++;
+        }
+      }
+      add(new THREE.SphereGeometry(0.22, 10, 8), PALETTE.accents.sky, 0.5, 2.45, -0.06);
+      add(new THREE.CylinderGeometry(0.03, 0.08, 0.12, 6), PALETTE.wood, 0.5, 2.22, -0.06);
+      return { blocks: B, height: 2.7, size: 2.8 };
+    }
     case 'about':
     
     default:
@@ -104,21 +134,45 @@ function shapeBlocks(shape, accent) {
   
 }
 
-export function createBuildings(world, projects) {
+/* =====================================================================
+   createBuildings(ctx, entries, opts)
+   ctx:  a planet context { id, group, radius, mapK } (B-612 or a category planet)
+   opts: { category, positions (Map id → [x, z] from autoLayout), belt (overflow entries), startTime }
+   Buildings are children of ctx.group, so they move with their planet.
+   ===================================================================== */
+export function createBuildings(ctx, entries, { category = {}, positions = new Map(), belt = [], startTime = 1.8 } = {}) {
   const pickables = [];
-  const projectObjs = {};
-  let buildCursor = 1.8;
+  const objs = {};
+  let buildCursor = startTime;
+  const isHome = ctx.id === 'home';
 
-  projects.forEach((p) => {
-    if (p.planet) return;
-    const S = surf(p.pos[0], p.pos[1], -0.05);
+  const all = [...entries.filter((e) => !belt.includes(e)), ...belt];
+  all.forEach((p, idx) => {
+    const minor = isHome ? !!p.minor : !p.featured;
+    const inBelt = belt.includes(p);
+    if (!p.color) p.color = ACCENT_LIST[idx % ACCENT_LIST.length];
+    const shape = p.shape || (p.featured ? category.featuredShape : category.shape) || 'hut';
+
+    let S;
+    if (inBelt) { // overflow: a ring of small floating models around the planet
+      const k = belt.indexOf(p), a = (k / belt.length) * Math.PI * 2;
+      const rb = ctx.radius * 1.75;
+      const n = new V3(0, 1, 0), fwd = new V3(Math.cos(a), 0, Math.sin(a));
+      const q = new THREE.Quaternion().setFromAxisAngle(n, Math.atan2(fwd.x, fwd.z));
+      S = { pos: new V3(Math.cos(a) * rb, 0, Math.sin(a) * rb), n, fwd, q };
+    } else {
+      const [x, z] = p.pos || positions.get(p.id) || [0, 0];
+      S = surfOn(ctx, x, z, -0.05);
+    }
+
     const group = new THREE.Group();
     group.position.copy(S.pos);
     group.quaternion.copy(S.q);
-    world.add(group);
+    if (inBelt) group.scale.setScalar(0.55);
+    ctx.group.add(group);
 
-    const { blocks = [], custom, height, size } = shapeBlocks(p.shape, p.color);
-    const step = p.minor ? 0.06 : 0.12;
+    const { blocks = [], custom, height, size } = shapeBlocks(shape, p.color);
+    const step = minor ? 0.06 : 0.12;
     const mats = [], spinners = [];
 
 if (custom === 'rose') {
@@ -288,7 +342,7 @@ if (custom === 'rose') {
         if (b.spin) spinners.push({ mesh, baseY: b.y, hover: b.hover });
         group.add(mesh);
         pickables.push(mesh);
-        buildIn(mesh, buildCursor + i * step, { dur: 0.55, drop: p.minor ? 2.5 : 3.5 });
+        buildIn(mesh, buildCursor + i * step, { dur: 0.55, drop: minor ? 2.5 : 3.5 });
       });
     }
 
@@ -298,35 +352,45 @@ if (custom === 'rose') {
     group.add(hit);
     pickables.push(hit);
 
-    const pl = new THREE.PointLight(p.color, 0, p.minor ? 6 : 9, 2);
-    pl.position.y = height * 0.6;
-    group.add(pl);
+    // only featured buildings get a real light; each light costs rendering time on every pixel
+    let pl = { intensity: 0 };
+    if (!minor) {
+      pl = new THREE.PointLight(p.color, 0, 9, 2);
+      pl.position.y = height * 0.6;
+      group.add(pl);
+    }
 
     const readyAt = buildCursor + (custom ? 0.7 : blocks.length * step + 0.55);
-    buildCursor += p.minor ? 0.3 : 0.5;
+    buildCursor += minor ? 0.25 : 0.4;
 
     const labelEl = document.createElement('div');
-    labelEl.className = 'label' + (p.minor ? ' minor' : '');
+    labelEl.className = 'label' + (minor ? ' minor' : '');
     labelEl.textContent = p.short;
     document.body.appendChild(labelEl);
 
-    projectObjs[p.id] = {
+    objs[p.id] = {
       group,
       mats,
       data: p,
-      height,
+      minor,
+      planetId: ctx.id,
+      inBelt,
+      height: inBelt ? height * 0.55 : height,
       size,
       labelEl,
       readyAt,
       spinners,
       light: pl,
       hoverAmt: 0,
-      basePos: S.pos.clone(),
+      localPos: S.pos.clone(), // in the planet's space
       n: S.n,
-      fwd: S.fwd
+      fwd: S.fwd,
+      basePos: S.pos.clone(),  // world space, refreshed every frame
+      wN: S.n.clone(),
+      wFwd: S.fwd.clone()
     };
   });
 
-  const worldReadyTime = Math.max(...Object.values(projectObjs).map((o) => o.readyAt)) + 0.2;
-  return { pickables, projectObjs, worldReadyTime };
+  const readyTime = Math.max(startTime, ...Object.values(objs).map((o) => o.readyAt)) + 0.2;
+  return { pickables, objs, readyTime };
 }

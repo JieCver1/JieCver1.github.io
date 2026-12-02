@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { V3, UP, R, mat, glowMat, box, rand, noise3, buildIn, surf, surfN, randomDir, biome } from './utils.js';
+import { makeAtmosphere } from './palette.js';
 
 export function createPlanetAndProps(world, projects, projectObjs) {
   const planet = (() => {
@@ -22,15 +23,7 @@ export function createPlanetAndProps(world, projects, projectObjs) {
   })();
 
   // soft glowing atmosphere
-  const atmosphere = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.1, 64, 48),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying vec3 vN; void main(){ float i = pow(max(0.0, 0.68 - dot(vN, vec3(0.0, 0.0, 1.0))), 3.2);
-        gl_FragColor = vec4(vec3(1.0, 0.74, 0.48) * i * 0.4, 1.0); }`
-    })
-  );
+  const atmosphere = makeAtmosphere(R * 1.1);
   world.add(atmosphere);
   buildIn(atmosphere, 0.6, { dur: 1.4, drop: 0 });
 
@@ -256,12 +249,7 @@ function makeLittlePrince() {
     return g;
   }
 
-  // Place ONLY ONE Little Prince seated beside the rose, back facing [0, 0]
-  placeProp(makeLittlePrince(), 2.15, 0.55, {
-    yaw: yawToward([2.15, 0.55], [0, 0]) + Math.PI,
-    footprint: 0.9,
-    delay: 2.4
-  });
+  // (the Little Prince is placed once, further down, where he is also clickable for "About me")
 
   function makeVolcano(active, sc = 1) {
     const g = new THREE.Group();

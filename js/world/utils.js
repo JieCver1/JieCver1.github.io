@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PALETTE } from './palette.js';
 
 export const V3 = THREE.Vector3;
 export const UP = new V3(0, 1, 0);
@@ -42,24 +43,30 @@ export function buildIn(obj, delay, { dur = 0.7, drop = 5, dir = UP } = {}) {
   return obj;
 }
 
-// Map flat [x, z] coordinates onto the planet surface (azimuthal map around the north pole)
-export function surf(x, z, lift = 0) {
+// B-612 described as a planet context; other planets use the same shape: { group, radius, mapK }
+export const HOME_CTX = { id: 'home', radius: R, mapK: MAP_K, group: null };
+
+// Map flat [x, z] coordinates onto a planet's surface (azimuthal map around its north pole).
+// Positions are in the planet's local space.
+export function surfOn(ctx, x, z, lift = 0) {
+  const rad = ctx.radius, k = ctx.mapK;
   const r = Math.hypot(x, z);
-  const th = (r / R) * MAP_K;
+  const th = (r / rad) * k;
   const ph = r < 1e-6 ? Math.PI / 2 : Math.atan2(z, x);
   const n = new V3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
   const fwd = new V3(Math.cos(th) * Math.cos(ph), -Math.sin(th), Math.cos(th) * Math.sin(ph));
   const right = new V3().crossVectors(n, fwd);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, n, fwd));
-  return { pos: n.clone().multiplyScalar(R + lift), n, fwd, q };
+  return { pos: n.clone().multiplyScalar(rad + lift), n, fwd, q };
 }
+export const surf = (x, z, lift = 0) => surfOn(HOME_CTX, x, z, lift);
 
 // Orientation for a point given by its surface normal, with random spin
-export function surfN(n, lift = 0) {
+export function surfN(n, lift = 0, radius = R) {
   const q = new THREE.Quaternion()
     .setFromUnitVectors(UP, n)
     .multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * Math.PI * 2));
-  return { pos: n.clone().multiplyScalar(R + lift), q };
+  return { pos: n.clone().multiplyScalar(radius + lift), q };
 }
 
 export function randomDir() {
@@ -67,14 +74,17 @@ export function randomDir() {
   return new V3(s * Math.cos(a), u, s * Math.sin(a));
 }
 
-export function biome(n) {
-  const nz = noise3(n.x * 3, n.y * 3, n.z * 3);
-  if (n.y > 0.3) return { hex: nz > 0.3 ? '#a3c47e' : nz < -0.3 ? '#86aa68' : '#95b873', kind: 'grass' };
+// Terrain colour for a surface normal. `seed` shifts the noise so each planet has its own
+// landscape while sharing the same palette ramp.
+export function biome(n, seed = 0) {
+  const T = PALETTE.terrain;
+  const nz = noise3(n.x * 3 + seed, n.y * 3 - seed * 0.7, n.z * 3 + seed * 1.3);
+  if (n.y > 0.3) return { hex: nz > 0.3 ? T.grass[0] : nz < -0.3 ? T.grass[1] : T.grass[2], kind: 'grass' };
   if (n.y > -0.35) {
-    if (nz > 0.42) return { hex: nz > 0.6 ? '#4f7f9c' : '#6a9ab5', kind: 'water' };
-    return { hex: nz > 0 ? '#7aa68a' : '#8aae74', kind: 'meadow' };
+    if (nz > 0.42) return { hex: nz > 0.6 ? T.water[0] : T.water[1], kind: 'water' };
+    return { hex: nz > 0 ? T.meadow[0] : T.meadow[1], kind: 'meadow' };
   }
-  return { hex: nz > 0.4 ? '#9cc0bf' : nz > -0.2 ? '#6f979c' : '#5f8790', kind: 'magic' };
+  return { hex: nz > 0.4 ? T.magic[0] : nz > -0.2 ? T.magic[1] : T.magic[2], kind: 'magic' };
 }
 
 export function dotTexture() {
