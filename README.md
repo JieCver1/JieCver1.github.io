@@ -54,7 +54,7 @@ each interior holds that section's items, and clicking an item opens its story.
 | 🌹 **About me** | the rose under its glass dome | my profile | *Is it about me?* |
 | 🛠️ **Projects** | the aviator's workshop (hangar + biplane) | each project is a small model on a workbench | *Is it something I built?* |
 | 🔭 **Research** | the observatory dome | each research topic is a glowing star chart on the wall | *Is it research I'm doing?* |
-| 📚 **Notes** | the geographer's library | each notes collection is a glowing book on the shelves | *Is it knowledge I collected?* |
+| 📖 **Notes** | a giant magic book of cards (inspired by *Cardcaptor Sakura*) | the book opens by itself and each notes collection rises out as a glowing card | *Is it knowledge I collected?* |
 | 🏮 **Experience** | the lamplighter's hall | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
 | 🌠 **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
 | ✨ **Everlight** | a floating lighthouse rock orbiting B-612, surrounded by fireflies | the community | *Is it about people I bring together?* |
@@ -77,7 +77,7 @@ js/
     categories.js         the map of B-612: each section, its landmark and its interior
     home.js               About me (the rose)
     projects.js           the workshop
-    notes.js              the observatory (kind: 'research') and the library (everything else)
+    notes.js              the observatory (kind: 'research') and the card book (everything else)
     experience.js         the lamplighter's hall (empty for now)
     events.js             the constellation above the stargazing hill (empty for now)
     community.js          Everlight
@@ -85,7 +85,7 @@ js/
     palette.js            the single shared colour palette
     planet.js             B-612 terrain, stone paths and the story props
     landmarks.js          the section landmarks on B-612
-    rooms.js              the interiors: workshop, observatory, library, lamp hall
+    rooms.js              the interiors: workshop, observatory, card book, lamp hall
     buildings.js          building models (also used for the workshop miniatures)
     moonlet.js            Everlight's floating rock, fireflies and orbit
     everlight.js          the Everlight lighthouse sanctuary
@@ -129,11 +129,11 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 
 - [x] B-612 home planet with the story props, orbits, music and pixel-art look
 - [x] Landmarks for every section, with interiors you can step into
-- [x] Workshop with my projects, observatory with my thesis research, library with my interview-prep notes
+- [x] Workshop with my projects, observatory with my thesis research, card book with my interview-prep notes
 - [x] Everlight moonlet in the shared palette
 - [x] Automatic room layouts, a section bar, and a List view
 - [ ] **Work experience:** add my jobs and internships (the lamplighter's hall lights a lantern for each)
-- [ ] **Academic notes:** add my course note collections to the library
+- [ ] **Academic notes:** add my course note collections to the card book (one card each)
 - [ ] **Events:** add the hackathons, conferences and talks I took part in (each becomes a star above the hill)
 - [ ] **More personal projects** in the workshop
 - [ ] **Contact and CV on B-612:** LinkedIn, email and a downloadable CV
@@ -160,4 +160,5 @@ Please also:
 - 3D rendering: [three.js](https://threejs.org) (MIT licence)
 - Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Inter](https://fonts.google.com/specimen/Inter) (SIL Open Font Licence)
 - Inspiration: *Le Petit Prince*, Antoine de Saint-Exupéry (1943)
+- The card book is a homage to the magic book of cards in *Cardcaptor Sakura* (CLAMP); the book and cards here are original designs
 - Design, models and code: Jie Chen

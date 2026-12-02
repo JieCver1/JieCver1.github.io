@@ -147,6 +147,7 @@ async function enterRoom(secId) {
   room.controls.enabled = true;
   room.camera.position.copy(room.view.pos).add(new V3(0, 0.8, 5));
   room.controls.target.copy(room.view.target);
+  room.onEnter?.();
   ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
   for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
   fade(false);

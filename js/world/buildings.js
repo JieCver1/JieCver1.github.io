@@ -112,6 +112,27 @@ function shapeBlocks(shape, accent) {
       add(new THREE.CylinderGeometry(0.04, 0.12, 0.2, 6), PALETTE.wood, 0, 4.28, 0);
       return { blocks: B, height: 5.0, size: 3.8 };
     }
+    case 'cardbook': { // notes: a giant magic card book standing on a stone plinth
+      const red = '#9e3b3b', gold = '#d8b25a', cream = '#efe3c4';
+      add(new THREE.CylinderGeometry(1.5, 1.7, 0.5, 10), G, 0, 0.25, 0);
+      add(new THREE.CylinderGeometry(1.05, 1.15, 0.3, 10), W, 0, 0.65, 0);
+      add(new THREE.BoxGeometry(2.3, 3.1, 0.1), red, 0, 2.35, 0.36);            // front cover
+      add(new THREE.BoxGeometry(2.3, 3.1, 0.1), red, 0, 2.35, -0.36);           // back cover
+      add(new THREE.BoxGeometry(0.22, 3.1, 0.82), red, -1.1, 2.35, 0);          // spine
+      add(new THREE.BoxGeometry(2.12, 2.95, 0.62), cream, 0.06, 2.35, 0);       // pages
+      for (const y of [0.85, 3.85]) add(new THREE.BoxGeometry(2.36, 0.08, 0.12), gold, 0, y, 0.38);
+      for (const x of [-1.13, 1.13]) add(new THREE.BoxGeometry(0.08, 3.1, 0.12), gold, x, 2.35, 0.38);
+      add(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 20), gold, 0, 2.6, 0.43, { rotX: Math.PI / 2, glow: true });  // sun emblem
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        add(new THREE.BoxGeometry(0.08, 0.28, 0.04), gold, Math.cos(a) * 0.7, 2.6 + Math.sin(a) * 0.7, 0.43, { rotZ: a - Math.PI / 2 });
+      }
+      add(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), gold, 0, 1.45, 0.43, { rotX: Math.PI / 2 }); // moon disc
+      add(new THREE.CylinderGeometry(0.19, 0.19, 0.06, 16), red, 0.1, 1.5, 0.44, { rotX: Math.PI / 2 });  // cuts it into a crescent
+      add(new THREE.BoxGeometry(0.35, 0.5, 0.95), gold, 1.2, 2.35, 0);           // clasp
+      add(new THREE.BoxGeometry(0.55, 0.85, 0.03), gold, 0, 4.6, 0, { glow: true, spin: true }); // a card floating above
+      return { blocks: B, height: 5.1, size: 3.6 };
+    }
     case 'hill': { // events: a grassy hill with a bench and a little telescope
       add(new THREE.SphereGeometry(2.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.terrain.meadow[1], 0, -0.15, 0, { scaleY: 0.45 });
       add(new THREE.BoxGeometry(1.1, 0.08, 0.36), PALETTE.wood, -0.5, 1.12, 0.2);

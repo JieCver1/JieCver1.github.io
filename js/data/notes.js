@@ -1,8 +1,9 @@
 /* =====================================================================
-   GEOGRAPHER'S PLANET — what I studied and wrote down:
+   NOTES — what I studied and wrote down:
    course note collections, study guides, thesis and research.
    Rule of thumb: "Is it knowledge I collected or researched?" → here.
-   Default shape: bookshelf (normal) / dome observatory (featured).
+   kind: 'research' → shown in the observatory; everything else → a card in the book of cards.
+   Give each entry an `icon` (it is drawn in the middle of its card).
 
    Template for a course-notes entry:
    {

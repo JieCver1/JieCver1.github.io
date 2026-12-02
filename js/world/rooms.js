@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { V3, mat, glowMat } from './utils.js';
+import { V3, mat, glowMat, easeInOut, easeOutBack } from './utils.js';
 import { PALETTE, ACCENT_LIST } from './palette.js';
 import { makeModel } from './buildings.js';
 import { makeBiplane } from './biplane.js';
@@ -526,13 +526,194 @@ function lamphall(scene, entries, items, pickables) {
   return { W, D, view: { pos: new V3(0, 3.0, D / 2 + 6), target: new V3(0, 2.6, beamZ) } };
 }
 
-const ROOMS = { workshop, observatory, library, lamphall };
+/* ---------- the card book: an original magic book of cards (notes and resources) ----------
+   Stepping inside, you float above a magic circle. The giant book opens by itself, and one
+   glowing card per notes collection rises out of it and floats in an arc. */
+const BOOK_RED = '#9e3b3b', BOOK_GOLD = '#d8b25a', PARCHMENT = '#efe3c4';
+
+function parchmentTexture(title) {
+  return canvasTex(160, 208, (g, w, h) => {
+    g.fillStyle = PARCHMENT; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
+    g.lineWidth = 1; g.strokeRect(11, 11, w - 22, h - 22);
+    // a sun at the top
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(w / 2, 34, 11, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.fillRect(Math.round(w / 2 + Math.cos(a) * 16) - 1, Math.round(34 + Math.sin(a) * 16) - 1, 3, 3);
+    }
+    g.fillStyle = '#6b4a2e';
+    g.font = '700 13px "Pixelify Sans", monospace'; g.textAlign = 'center';
+    g.fillText(title, w / 2, 66);
+    // lines of made-up magic script
+    const r = seeded(3);
+    for (let line = 0; line < 7; line++) {
+      let x = 20;
+      const y = 84 + line * 13;
+      while (x < w - 22) {
+        const gw = 3 + Math.floor(r() * 4);
+        g.fillRect(x, y + Math.floor(r() * 3), gw, 2);
+        if (r() < 0.5) g.fillRect(x + Math.floor(gw / 2), y - 3, 1, 4);
+        x += gw + 2 + Math.floor(r() * 3);
+      }
+    }
+    // a crescent moon at the bottom
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(w / 2, h - 30, 12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = PARCHMENT;
+    g.beginPath(); g.arc(w / 2 + 6, h - 33, 11, 0, Math.PI * 2); g.fill();
+  });
+}
+
+function trayTexture() {
+  return canvasTex(160, 208, (g, w, h) => {
+    g.fillStyle = PARCHMENT; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#5a2430'; g.fillRect(36, 30, w - 72, h - 60);   // the velvet slot the cards rose from
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 2; g.strokeRect(36, 30, w - 72, h - 60);
+    g.fillStyle = BOOK_GOLD;
+    for (const [x, y] of [[20, 20], [w - 20, 20], [20, h - 20], [w - 20, h - 20]]) g.fillRect(x - 2, y - 2, 4, 4);
+  });
+}
+
+function coverTexture() {
+  return canvasTex(160, 208, (g, w, h) => {
+    g.fillStyle = BOOK_RED; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(w / 2, h / 2 - 14, 22, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      g.fillRect(Math.round(w / 2 + Math.cos(a) * 31) - 2, Math.round(h / 2 - 14 + Math.sin(a) * 31) - 2, 4, 4);
+    }
+    g.beginPath(); g.arc(w / 2, h - 40, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = BOOK_RED;
+    g.beginPath(); g.arc(w / 2 + 5, h - 43, 10, 0, Math.PI * 2); g.fill();
+  });
+}
+
+function cardFace(e) {
+  return canvasTex(128, 208, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, e.color || PALETTE.glow); grd.addColorStop(1, '#3b2a3a');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
+    g.lineWidth = 1; g.strokeRect(9, 9, w - 18, h - 18);
+    // small star at the top, crescent at the bottom
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 4 : 9;
+      g.lineTo(w / 2 + Math.cos(a) * r, 24 + Math.sin(a) * r);
+    }
+    g.fill();
+    g.font = '44px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(e.icon || '📒', w / 2, 92);
+    g.fillStyle = PARCHMENT; g.fillRect(12, h - 58, w - 24, 24);
+    g.fillStyle = '#5a2430';
+    let size = 15;
+    g.font = `700 ${size}px "Pixelify Sans", monospace`;
+    while (g.measureText(e.short).width > w - 26 && size > 7) { size--; g.font = `700 ${size}px "Pixelify Sans", monospace`; }
+    g.fillText(e.short, w / 2, h - 45);
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(w / 2, h - 13, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#3b2a3a';
+    g.beginPath(); g.arc(w / 2 + 3, h - 15, 5.5, 0, Math.PI * 2); g.fill();
+  });
+}
+
+function cardBack() {
+  return canvasTex(96, 160, (g, w, h) => {
+    g.fillStyle = BOOK_RED; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(w / 2, h / 2, 14, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.fillRect(Math.round(w / 2 + Math.cos(a) * 21) - 1, Math.round(h / 2 + Math.sin(a) * 21) - 1, 3, 3);
+    }
+  });
+}
+
+function cardbook(scene, entries, items, pickables, fx) {
+  scene.background = new THREE.Color('#0b1020');
+  const W = 14, D = 12;
+  // stars all around and a glowing magic circle under the book
+  const N = 500, sp = new Float32Array(N * 3), r0 = seeded(11);
+  for (let i = 0; i < N; i++) {
+    const a = r0() * Math.PI * 2, b = r0() * Math.PI, rad = 18 + r0() * 10;
+    sp.set([Math.cos(a) * Math.sin(b) * rad, Math.cos(b) * rad * 0.6 + 4, Math.sin(a) * Math.sin(b) * rad], i * 3);
+  }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: '#fff1d0', size: 0.12 })));
+  for (const [rad, op] of [[4.6, 0.55], [5.2, 0.3], [3.6, 0.25]]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.05, 4, 96),
+      new THREE.MeshBasicMaterial({ color: BOOK_GOLD, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = -0.4;
+    scene.add(ring);
+    fx.rings.push(ring);
+  }
+  scene.add(new THREE.HemisphereLight(0xffe8cc, 0x2a1e2a, 1.0));
+  const lamp = new THREE.PointLight(0xffd6a0, 40, 30, 1.5);
+  lamp.position.set(0, 7, 2);
+  scene.add(lamp);
+
+  // the book: right half stays still, left half is hinged at the spine and swings open
+  const PW = 3.4, PD = 4.4;
+  const coverM = mat(BOOK_RED), goldM = mat(BOOK_GOLD, { metalness: 0.3, roughness: 0.4 }), edgeM = mat('#e3d3ad');
+  const pageMats = (top) => [edgeM, edgeM, new THREE.MeshStandardMaterial({ map: top, roughness: 0.9 }), edgeM, edgeM, edgeM];
+  const book = new THREE.Group();
+  book.position.set(0, 0.2, -0.6);
+  scene.add(book);
+  const rightPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.4, PD), pageMats(trayTexture()));
+  rightPages.position.set(PW / 2 + 0.05, 0.25, 0);
+  const rightCover = bx(PW + 0.25, 0.1, PD + 0.3, coverM, PW / 2 + 0.1, 0, 0);
+  book.add(rightPages, rightCover, bx(0.25, 0.55, PD + 0.3, coverM, 0, 0.2, 0));
+  const leftHalf = new THREE.Group(); // pivot on the spine
+  leftHalf.position.set(0, 0.45, 0);
+  const leftPages = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.4, PD), pageMats(parchmentTexture('Notes & resources')));
+  leftPages.position.set(-PW / 2 - 0.05, -0.2, 0);
+  const leftCover = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.25, 0.1, PD + 0.3),
+    [coverM, coverM, coverM, new THREE.MeshStandardMaterial({ map: coverTexture(), roughness: 0.7 }), coverM, coverM]);
+  leftCover.position.set(-PW / 2 - 0.1, -0.45, 0);
+  leftHalf.add(leftPages, leftCover);
+  for (const z of [-PD / 2 - 0.12, PD / 2 + 0.12]) leftHalf.add(bx(PW + 0.25, 0.12, 0.08, goldM, -PW / 2 - 0.1, -0.45, z));
+  book.add(leftHalf);
+  for (const z of [-PD / 2 - 0.12, PD / 2 + 0.12]) book.add(bx(PW + 0.25, 0.12, 0.08, goldM, PW / 2 + 0.1, 0, z));
+  fx.book = { leftHalf };
+
+  // the cards: one per notes collection, floating in an arc above the book
+  const perRow = 7, back = cardBack();
+  entries.forEach((e, i) => {
+    const row = Math.floor(i / perRow), inRow = Math.min(perRow, entries.length - row * perRow), k = i % perRow;
+    const a = inRow > 1 ? (k / (inRow - 1) - 0.5) * Math.min(1.5, 0.3 * inRow) : 0;
+    const x = Math.sin(a) * 4.6, y = 3.0 + row * 2.9 + Math.cos(a) * 0.5, z = -0.8 - row * 0.8 - (1 - Math.cos(a)) * 2;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.set(0, -a * 0.7, -a * 0.35);
+    const faceM = new THREE.MeshStandardMaterial({ map: cardFace(e), emissive: '#ffffff', emissiveMap: cardFace(e), emissiveIntensity: 0.45 });
+    faceM.userData.baseEmissive = 0.45;
+    const card = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 0.05),
+      [goldM, goldM, goldM, goldM, faceM, new THREE.MeshStandardMaterial({ map: back })]);
+    g.add(card);
+    g.scale.setScalar(0.0001);
+    scene.add(g);
+    fx.cards.push({ g, base: g.position.clone(), i });
+    makeItem(scene, items, pickables, e, g, [faceM], new V3(x, y + 1.65, z), new V3(x, y, z), [1.7, 2.7, 0.4]);
+  });
+  if (!entries.length) comingSoon(scene, 2.2);
+  return { W, D, view: { pos: new V3(0, 6.2, 8.2), target: new V3(0, 1.8, -0.8) } };
+}
+
+const ROOMS = { workshop, observatory, library, cardbook, lamphall };
 
 export function createRoom(section, domElement) {
   const scene = new THREE.Scene();
   const items = {}, pickables = [];
   const entries = sortEntries(section.entries);
-  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null }; // little animations (turntables, lights, robot arm)
+  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null, rings: [], cards: [], book: null, t0: null }; // little animations (turntables, lights, robot arm)
   const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables, fx);
   if (innerWidth < 640) { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; } // narrow screens see less sideways
 
@@ -554,11 +735,23 @@ export function createRoom(section, domElement) {
 
   return {
     secId: section.id, scene, camera, controls, items, pickables, size: { W, D }, view,
+    onEnter() { fx.t0 = null; }, // replay the room's opening animation each visit
     update(t, dt = 0.016) {
       for (const g of fx.spinners) g.rotation.y += dt * 0.35;
       for (const b of fx.blinkers) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > 0.2 ? 1.6 : 0.15;
       if (fx.arm) fx.arm.rotation.y = Math.sin(t * 0.4) * 0.8;
       if (fx.hook) fx.hook.rotation.z = Math.sin(t * 0.9) * 0.15;
+      fx.rings.forEach((r, i) => { r.rotation.z += dt * (i % 2 ? -0.12 : 0.08); });
+      if (fx.book) { // the book opens by itself, then the cards rise out of it
+        if (fx.t0 === null) fx.t0 = t;
+        const k = THREE.MathUtils.clamp((t - fx.t0 - 0.5) / 1.6, 0, 1);
+        fx.book.leftHalf.rotation.z = -Math.PI * (1 - easeInOut(k));
+        for (const c of fx.cards) {
+          const kc = THREE.MathUtils.clamp((t - fx.t0 - 1.9 - c.i * 0.15) / 0.7, 0, 1);
+          c.g.scale.setScalar(Math.max(0.0001, easeOutBack(kc)));
+          c.g.position.y = c.base.y - (1 - easeInOut(kc)) * 1.8 + Math.sin(t * 1.2 + c.i) * 0.08;
+        }
+      }
       for (const s of fx.swingers) {
         s.base ??= s.model.rotation.y;
         s.model.rotation.y = s.base + Math.sin(t * 0.5 + s.phase) * 0.35;
