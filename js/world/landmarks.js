@@ -31,7 +31,7 @@ export function createLandmarks(homeCtx, sections, { startTime = 2.2 } = {}) {
   if (ws) {
     const { group } = makeBiplane();
     group.scale.setScalar(0.75);
-    group.position.set(-2.7, 0.5, 1.2);
+    group.position.set(-2.4, 0.5, 1.3);
     group.rotation.y = -0.7;
     ws.group.add(group);
     buildIn(group, startTime + 1.2, { dur: 0.7, drop: 2 });

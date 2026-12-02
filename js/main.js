@@ -47,7 +47,9 @@ controls.autoRotateSpeed = 0.35;
 controls.target.copy(HOME_TARGET);
 
 const { composer, syncDither, renderPass, ditherPass } = createPostFX(renderer, scene, camera);
-// The book of notes is read at full, crisp resolution with no retro dither; everywhere else is pixel art.
+// The book of notes and the painting studio are shown at full, crisp resolution with no retro dither,
+// so text and paintings stay sharp; everywhere else is pixel art.
+const CRISP_ROOMS = new Set(['notes', 'projects']);
 function setCrisp(crisp) {
   const ratio = crisp ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL;
   renderer.setPixelRatio(ratio);
@@ -98,7 +100,7 @@ const entryData = (id) => outsideObjs[id]?.data || sections.flatMap((s) => s.ent
 
 // ---------- rooms (built the first time you step inside) ----------
 const rooms = {};
-const getRoom = (secId) => (rooms[secId] ||= createRoom(byId[secId], renderer.domElement));
+const getRoom = (secId) => (rooms[secId] ||= createRoom(byId[secId], renderer.domElement, renderer));
 
 const view = { mode: 'outside', room: null, section: 'home', activeId: null, busy: false };
 const activeCam = () => (view.mode === 'inside' ? view.room.camera : camera);
@@ -160,7 +162,7 @@ async function enterRoom(secId) {
   room.onEnter?.();
 
   // Crisp native/retina resolution when reading inside the book of notes
-  setCrisp(secId === 'notes');
+  setCrisp(CRISP_ROOMS.has(secId));
 
   ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
   for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
@@ -578,5 +580,5 @@ addEventListener('resize', () => {
     cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
   }
-  setCrisp(view.mode === 'inside' && view.room?.secId === 'notes');
+  setCrisp(view.mode === 'inside' && CRISP_ROOMS.has(view.room?.secId));
 });

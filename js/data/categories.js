@@ -20,8 +20,8 @@ import { COMMUNITY } from './community.js';
    ===================================================================== */
 export const CATEGORIES = [
   { id: 'home', view: 'rose', name: 'J-320', nav: 'About me', icon: '🌹', entries: HOME },
-  { id: 'projects', view: 'room', room: 'workshop', name: "The aviator's workshop", nav: 'Projects', icon: '🛠️',
-    color: '#86b6d6', landmark: { shape: 'hangar', pos: [7, -4.5] }, entries: PROJECTS },
+  { id: 'projects', view: 'room', room: 'atelier', name: "The aviator's atelier", nav: 'Projects', icon: '🛠️',
+    color: '#86b6d6', landmark: { shape: 'hobbit', pos: [8, -5.4] }, entries: PROJECTS },
   { id: 'research', view: 'room', room: 'observatory', name: 'The observatory', nav: 'Research', icon: '🔭',
     color: '#e8907e', landmark: { shape: 'dome', pos: [0, 8.5] }, entries: NOTES.filter((e) => e.kind === 'research') },
   { id: 'notes', view: 'room', room: 'cardbook', name: 'The book of cards', nav: 'Notes', icon: '📖',
