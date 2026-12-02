@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { V3, mat, glowMat, surfOn, buildIn } from './utils.js';
-import { PALETTE, ACCENT_LIST } from './palette.js';
+import { PALETTE, ACCENT_LIST, LANDMARK_STYLES } from './palette.js';
 
 function makeButterfly(primaryColor = '#8be9fd', accentColor = '#ffdf8e') {
   const butterfly = new THREE.Group();
@@ -202,14 +202,137 @@ function shapeBlocks(shape, accent) {
         if (fz > 0.3 && Math.abs(fx) < 1.45) continue; // keep the entrance clear
         add(new THREE.SphereGeometry(0.055, 5, 4), ['#ffffff', '#f7d774', '#f0a3b5', '#c9a2e8'][i % 4], fx, Math.max(h1(fx, fz), h2(fx, fz)) + 0.03, fz);
       }
-      for (const [bx2, bz2, br] of [[-1.6, 0.95, 0.24], [1.62, 0.75, 0.26], [1.6, -0.45, 0.22], [-1.65, -0.15, 0.2]])
+      for (const [bx2, bz2, br] of [[-1.75, 0.4, 0.24], [1.62, 0.75, 0.26], [1.6, -0.45, 0.22], [-1.65, -0.35, 0.2]])
         add(new THREE.IcosahedronGeometry(br, 0), PALETTE.leaf, bx2, y0 + br * 0.7, bz2);
       // stepping stones to the door, and a lantern on a post
       [[0.05, 1.5], [-0.1, 1.8]].forEach(([x, z]) => add(new THREE.CylinderGeometry(0.17, 0.19, 0.05, 7), stoneC, x, y0 + 0.01, z));
       add(new THREE.CylinderGeometry(0.035, 0.045, 0.95, 6), woodC, 1.45, y0 + 0.47, 1.35);
       add(new THREE.BoxGeometry(0.16, 0.2, 0.16), PALETTE.glow, 1.45, y0 + 1.03, 1.35, { glow: true });
       add(new THREE.ConeGeometry(0.15, 0.12, 4), woodC, 1.45, y0 + 1.19, 1.35, { rotY: Math.PI / 4 });
+      // a red mailbox by the path and a little vegetable patch
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 5), woodC, 0.72, y0 + 0.25, 1.78);
+      add(new THREE.BoxGeometry(0.22, 0.18, 0.3), '#c96a4a', 0.72, y0 + 0.58, 1.78);
+      add(new THREE.BoxGeometry(0.46, 0.07, 0.32), '#6b4a2f', -1.0, y0 + 0.03, 1.62);
+      for (let i = 0; i < 6; i++) add(new THREE.IcosahedronGeometry(0.06, 0), i % 2 ? '#79b061' : '#e8a04a', -1.17 + (i % 3) * 0.17, y0 + 0.11, 1.55 + (i > 2 ? 0.15 : 0));
       return { blocks: B, height: 2.6, size: 4.2 };
+    }
+    case 'observatory': {
+      // research: a sandstone tower on a cobbled round base, a copper-coral dome with gold ribs,
+      // a brass telescope poking out of the slit, glowing arched windows and a weathervane
+      const st = LANDMARK_STYLES.research, dark = '#3a2c28';
+      add(new THREE.CylinderGeometry(1.95, 2.05, 0.2, 16), st.base, 0, 0.1, 0);
+      for (let i = 0; i < 14; i++) { // cobbles on the base
+        const a = (i / 14) * Math.PI * 2, rr = 1.55 + (i % 2) * 0.22;
+        add(new THREE.CylinderGeometry(0.17, 0.19, 0.04, 6), i % 3 ? '#d6c2a2' : '#c4ae8c', Math.cos(a) * rr, 0.21, Math.sin(a) * rr);
+      }
+      add(new THREE.CylinderGeometry(1.25, 1.4, 2.4, 14), st.wall, 0, 1.4, 0);
+      for (const y of [0.62, 2.42]) add(new THREE.CylinderGeometry(1.33, 1.33, 0.12, 14), st.stone, 0, y, 0);
+      add(new THREE.CylinderGeometry(1.45, 1.35, 0.18, 14), st.stone, 0, 2.69, 0);
+      add(new THREE.SphereGeometry(1.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), st.dome, 0, 2.78, 0);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(1.31, 0.04, 4, 18, Math.PI), st.rib, 0, 2.78, 0, { rotY: (i * Math.PI) / 4 + Math.PI / 8 });
+      add(new THREE.BoxGeometry(0.34, 1.05, 0.25), dark, 0, 3.5, 0.85, { rotX: -0.72 });   // the slit
+      add(new THREE.CylinderGeometry(0.13, 0.2, 1.4, 10), st.brass, 0, 3.85, 0.9, { rotX: 0.85 }); // telescope
+      add(new THREE.TorusGeometry(0.2, 0.035, 4, 10), st.rib, 0, 3.62, 0.62, { rotX: 0.85 + Math.PI / 2 });
+      // arched door and steps
+      add(new THREE.BoxGeometry(0.58, 0.85, 0.12), '#6b4a2f', 0, 0.65, 1.36);
+      add(new THREE.CylinderGeometry(0.29, 0.29, 0.12, 12), '#6b4a2f', 0, 1.07, 1.36, { rotX: Math.PI / 2 });
+      add(new THREE.SphereGeometry(0.04, 6, 4), PALETTE.glow, 0.17, 0.66, 1.43, { glow: true });
+      add(new THREE.BoxGeometry(1.0, 0.1, 0.42), st.stone, 0, 0.25, 1.62);
+      // arched windows glowing all round the tower
+      for (const th of [-0.75, 0.75, Math.PI - 0.6, Math.PI + 0.6]) {
+        add(new THREE.BoxGeometry(0.28, 0.58, 0.06), PALETTE.glow, Math.sin(th) * 1.3, 1.8, Math.cos(th) * 1.3, { glow: true, rotY: th });
+        add(new THREE.BoxGeometry(0.4, 0.07, 0.1), st.stone, Math.sin(th) * 1.32, 2.12, Math.cos(th) * 1.32, { rotY: th });
+      }
+      // weathervane with a little star
+      add(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5), dark, 0, 4.4, 0);
+      add(new THREE.BoxGeometry(0.55, 0.04, 0.04), st.rib, 0, 4.55, 0);
+      add(new THREE.OctahedronGeometry(0.12, 0), PALETTE.glow, 0, 4.82, 0, { glow: true, spin: true });
+      // potted shrubs by the door
+      for (const s of [-1, 1]) {
+        add(new THREE.CylinderGeometry(0.14, 0.11, 0.22, 8), '#c46f4a', s * 0.58, 0.31, 1.55);
+        add(new THREE.IcosahedronGeometry(0.2, 0), PALETTE.leaf, s * 0.58, 0.55, 1.55);
+      }
+      return { blocks: B, height: 4.9, size: 4.2 };
+    }
+    case 'cottage': {
+      // experience: the lamplighter's timber-framed cottage with a honey thatch roof, sage shutters,
+      // a stone chimney, a tall street lamp with his ladder against it, and a fenced garden
+      const st = LANDMARK_STYLES.experience, cx = -0.25, fz = 0.71;
+      add(new THREE.CylinderGeometry(2.0, 2.1, 0.2, 18), PALETTE.terrain.grass[2], 0, 0.1, 0);
+      add(new THREE.BoxGeometry(2.2, 1.3, 1.6), st.plaster, cx, 0.85, -0.1);
+      // the timber frame on the front and sides
+      for (const y of [0.26, 1.46]) add(new THREE.BoxGeometry(2.26, 0.09, 0.06), st.beam, cx, y, fz);
+      for (const dx of [-1.07, -0.35, 0.35, 1.07]) add(new THREE.BoxGeometry(0.09, 1.25, 0.06), st.beam, cx + dx, 0.86, fz);
+      add(new THREE.BoxGeometry(0.09, 0.9, 0.05), st.beam, cx - 0.71, 0.86, fz + 0.01, { rotZ: 0.62 });
+      for (const s of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.06, 1.25, 1.62), st.beam, cx + s * 1.11, 0.86, -0.1);
+        add(new THREE.BoxGeometry(0.07, 0.09, 1.64), st.beam, cx + s * 1.12, 1.0, -0.1);
+      }
+      // the thatch: a deep hipped roof with a darker ridge
+      add(new THREE.ConeGeometry(1.78, 1.15, 4), st.thatch, cx, 2.06, -0.1, { rotY: Math.PI / 4, scale: [1, 1, 0.82] });
+      add(new THREE.ConeGeometry(0.75, 0.48, 4), st.thatchDark, cx, 2.43, -0.1, { rotY: Math.PI / 4, scale: [1, 1, 0.82] });
+      add(new THREE.BoxGeometry(2.5, 0.12, 2.05), st.thatchDark, cx, 1.52, -0.1);
+      // chimney
+      add(new THREE.BoxGeometry(0.34, 1.0, 0.34), st.stone, cx - 0.75, 2.2, -0.45);
+      add(new THREE.BoxGeometry(0.42, 0.08, 0.42), '#8f8473', cx - 0.75, 2.72, -0.45);
+      // door, window with shutters, flowers
+      add(new THREE.BoxGeometry(0.46, 0.82, 0.06), '#5a3d27', cx + 0.7, 0.67, fz + 0.02);
+      add(new THREE.SphereGeometry(0.035, 6, 4), PALETTE.glow, cx + 0.85, 0.67, fz + 0.07, { glow: true });
+      add(new THREE.BoxGeometry(0.46, 0.4, 0.05), PALETTE.glow, cx - 0.7, 0.95, fz + 0.01, { glow: true });
+      add(new THREE.BoxGeometry(0.46, 0.04, 0.07), st.beam, cx - 0.7, 0.95, fz + 0.03);
+      add(new THREE.BoxGeometry(0.04, 0.4, 0.07), st.beam, cx - 0.7, 0.95, fz + 0.03);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.2, 0.44, 0.04), '#8cae8a', cx - 0.7 + s * 0.34, 0.95, fz + 0.04);
+      add(new THREE.BoxGeometry(0.5, 0.1, 0.14), st.beam, cx - 0.7, 0.68, fz + 0.08);
+      [ACCENT_LIST[5], ACCENT_LIST[0], '#ffffff'].forEach((c, i) => add(new THREE.SphereGeometry(0.06, 6, 4), c, cx - 0.86 + i * 0.16, 0.77, fz + 0.09));
+      // garden path and picket fence, with a gap for the gate
+      [[0.45, 1.05], [0.5, 1.4], [0.42, 1.75]].forEach(([x, z]) => add(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 7), '#d6c2a2', x, 0.21, z));
+      for (let x = -1.6; x <= 1.62; x += 0.2) {
+        if (x > 0.15 && x < 0.8) continue;
+        add(new THREE.BoxGeometry(0.07, 0.36, 0.04), st.fence, x, 0.38, 1.62 - Math.abs(x) * 0.12);
+      }
+      for (const [x0, x1] of [[-1.62, 0.12], [0.82, 1.64]]) {
+        const xm = (x0 + x1) / 2;
+        add(new THREE.BoxGeometry(x1 - x0, 0.05, 0.03), st.fence, xm, 0.45, 1.6 - Math.abs(xm) * 0.12, { rotY: xm > 0 ? 0.12 : -0.12 });
+      }
+      // the street lamp, and the lamplighter's ladder leaning on it
+      add(new THREE.CylinderGeometry(0.05, 0.07, 2.4, 6), st.beam, 1.35, 1.4, 0.75);
+      add(new THREE.BoxGeometry(0.28, 0.34, 0.28), st.lamp, 1.35, 2.75, 0.75, { glow: true });
+      add(new THREE.ConeGeometry(0.24, 0.2, 4), st.beam, 1.35, 3.02, 0.75, { rotY: Math.PI / 4 });
+      for (const dz of [-0.13, 0.13]) add(new THREE.BoxGeometry(0.04, 1.7, 0.04), '#c9a46a', 1.62, 1.0, 0.75 + dz, { rotZ: 0.25 });
+      for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.03, 0.03, 0.26), '#c9a46a', 1.72 - i * 0.07, 0.35 + i * 0.3, 0.75);
+      // woodpile and a bucket by the side wall
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 7), '#7a5232', cx + 1.32, 0.3 + (i > 1 ? 0.14 : 0), -0.6 + (i % 2) * 0.17 - (i > 1 ? 0.08 : 0), { rotX: Math.PI / 2 });
+      add(new THREE.CylinderGeometry(0.11, 0.09, 0.2, 8), '#8f8473', cx + 1.4, 0.3, 0.1);
+      return { blocks: B, height: 3.1, size: 4.2 };
+    }
+    case 'stargaze': {
+      // events: a grassy knoll with a wooden deck, a lavender picnic blanket, a lilac telescope,
+      // string lights between two poles and a star floating above
+      const st = LANDMARK_STYLES.events, G2 = PALETTE.terrain.grass;
+      add(new THREE.SphereGeometry(2.05, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), G2[0], 0, -0.1, 0, { scaleY: 0.45 });
+      add(new THREE.BoxGeometry(1.8, 0.1, 1.3), st.deck, 0, 0.86, -0.05);
+      for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.02, 0.105, 1.3), '#8a5a36', -0.72 + i * 0.36, 0.865, -0.05);
+      for (const [x, z] of [[-0.85, -0.65], [0.85, -0.65]]) add(new THREE.BoxGeometry(0.08, 1.4, 0.08), '#8a5a36', x, 1.55, z);
+      for (let i = 0; i <= 8; i++) { // string lights
+        const t = i / 8, x = -0.85 + 1.7 * t;
+        add(new THREE.SphereGeometry(0.045, 6, 4), ['#ffd27a', '#e6def5', '#ffb36b'][i % 3], x, 2.2 - Math.sin(t * Math.PI) * 0.28, -0.65, { glow: true });
+      }
+      add(new THREE.BoxGeometry(0.9, 0.03, 0.7), st.blanket, -0.35, 0.93, 0.15);
+      for (const [x, z] of [[-0.57, -0.03], [-0.13, -0.03], [-0.57, 0.33], [-0.13, 0.33]]) add(new THREE.BoxGeometry(0.2, 0.032, 0.15), st.blanketAlt, x + (z > 0 ? 0.22 : 0), 0.935, z);
+      add(new THREE.BoxGeometry(0.28, 0.18, 0.2), '#c9a46a', -0.1, 1.04, 0.35);
+      add(new THREE.TorusGeometry(0.1, 0.02, 4, 10, Math.PI), '#8a5a36', -0.1, 1.13, 0.35);
+      for (const a of [0, 2.1, 4.2]) add(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5), '#5a3d27', 0.55 + Math.cos(a) * 0.17, 1.22, 0.05 + Math.sin(a) * 0.17, { rotZ: Math.cos(a) * 0.25, rotX: -Math.sin(a) * 0.25 });
+      add(new THREE.CylinderGeometry(0.09, 0.13, 0.85, 10), st.scope, 0.6, 1.78, 0.1, { rotZ: 0.95, rotY: -0.5 });
+      add(new THREE.OctahedronGeometry(0.22, 0), '#fff1c4', 0, 2.9, 0.2, { glow: true, spin: true });
+      for (let i = 1; i <= 3; i++) add(new THREE.SphereGeometry(0.05 - i * 0.01, 5, 4), '#e6def5', -0.25 * i, 2.9 + 0.12 * i, 0.2, { glow: true });
+      [[0, 1.75, 0.45], [0, 1.42, 0.65], [0, 1.08, 0.8]].forEach(([x, z, y]) => add(new THREE.BoxGeometry(0.6, 0.08, 0.28), st.deck, x, y - 0.05, z));
+      for (let i = 0; i < 12; i++) { // flowers on the knoll
+        const a = i * 2.39, rr = 1.2 + (i % 3) * 0.22;
+        const y = -0.1 + 0.45 * Math.sqrt(Math.max(0, 2.05 ** 2 - rr * rr));
+        if (Math.cos(a) * rr > -0.3 && Math.cos(a) * rr < 0.3 && Math.sin(a) > 0) continue;
+        add(new THREE.SphereGeometry(0.06, 5, 4), ['#ffffff', '#c9a2e8', '#f7d774'][i % 3], Math.cos(a) * rr, y + 0.03, Math.sin(a) * rr);
+      }
+      return { blocks: B, height: 3.0, size: 4.2 };
     }
     case 'library': {
       add(new THREE.CylinderGeometry(1.5, 1.7, 0.3, 8), G, 0, 0.15, 0);
@@ -298,6 +421,7 @@ export function makeModel(shape, color) {
     mesh.position.set(b.x, b.y, b.z);
     mesh.rotation.set(b.rotX || 0, b.rotY || 0, b.rotZ || 0);
     if (b.scaleY) mesh.scale.y = b.scaleY;
+    if (b.scale) mesh.scale.set(...b.scale);
     group.add(mesh);
   }
   return { group, mats, height, size };
@@ -327,6 +451,12 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
       const [x, z] = p.pos || positions.get(p.id) || [0, 0];
       S = surfOn(ctx, x, z, -0.05);
     }
+    // optional turn around the local up axis (landmarks turn to face the plaza); the front
+    // direction turns with it, so the camera still approaches each building from its door
+    if (p.yaw) {
+      S.q = S.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), p.yaw));
+      S.fwd = S.fwd.clone().applyAxisAngle(S.n, p.yaw);
+    }
 
     const group = new THREE.Group();
     group.position.copy(S.pos);
@@ -342,8 +472,9 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
     if (custom === 'magicbook') {
       const root = new THREE.Group();
 
-      const stoneDark = mat('#4e5466');
-      const stoneLight = mat(PALETTE.ivory);
+      // the book rests on mossy green stone, with ivy, rather than the old slate steps
+      const stoneDark = mat(LANDMARK_STYLES.notes.stone);
+      const stoneLight = mat(LANDMARK_STYLES.notes.moss);
       const leather = mat('#6e2538', { roughness: 0.65 });
       const leatherTrim = mat('#471523');
       const gold = mat('#f5c87a', { roughness: 0.3, metalness: 0.45 });
@@ -374,6 +505,16 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
         const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), runeGlow);
         cap.position.set(px, 1.26, pz);
         root.add(post, cap);
+        for (let v = 0; v < 3; v++) { // ivy climbing each post
+          const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), mat(v % 2 ? '#5f9a52' : '#79b061'));
+          leaf.position.set(px + Math.cos(a) * 0.1, 0.45 + v * 0.22, pz + Math.sin(a) * 0.1);
+          root.add(leaf);
+        }
+      }
+      for (const [fx, fz, fc] of [[-1.25, 1.2, '#f0a3b5'], [1.3, 1.15, '#f7d774'], [0.2, 1.6, '#ffffff'], [-0.6, 1.55, '#c9a2e8']]) {
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), mat(fc)); // a few flowers in the moss
+        fl.position.set(fx, 0.38, fz);
+        root.add(fl);
       }
 
       const tome = new THREE.Group();
@@ -664,6 +805,7 @@ export function createBuildings(ctx, entries, { category = {}, positions = new M
         if (b.rotZ) mesh.rotation.z = b.rotZ;
         if (b.rotX) mesh.rotation.x = b.rotX;
         if (b.scaleY) mesh.scale.y = b.scaleY;
+        if (b.scale) mesh.scale.set(...b.scale);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData.pid = p.id;

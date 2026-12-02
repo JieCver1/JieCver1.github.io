@@ -2,15 +2,35 @@ import * as THREE from 'three';
 import { makeBiplane } from './biplane.js';
 import { V3, UP, DOT, mat, glowMat, rand, noise3, buildIn, randomDir } from './utils.js';
 
+// The colours of the sky, per season (linear RGB, before the shader's 0.55 dimming):
+// base low/high = the deep sky, cloud = the soft clouds, haze = the warm veil, core = the bright hearts
+// of the nebula, dawn = the distant sunrise, aurora = northern lights (0 = none).
+export const SKY = {
+  summer:    { baseLo: [0.006, 0.010, 0.020], baseHi: [0.014, 0.020, 0.036], cloud: [0.10, 0.16, 0.19], haze: [0.30, 0.19, 0.10],
+               core: [0.40, 0.27, 0.19], dawn: [0.60, 0.36, 0.16], aurora: [0.0, 0.0, 0.0], auroraK: 0 },
+  spring:    { baseLo: [0.010, 0.010, 0.024], baseHi: [0.022, 0.020, 0.044], cloud: [0.10, 0.19, 0.17], haze: [0.30, 0.15, 0.24],
+               core: [0.44, 0.28, 0.34], dawn: [0.60, 0.38, 0.40], aurora: [0.0, 0.0, 0.0], auroraK: 0 },
+  autumn:    { baseLo: [0.014, 0.008, 0.016], baseHi: [0.026, 0.014, 0.026], cloud: [0.17, 0.09, 0.15], haze: [0.38, 0.17, 0.06],
+               core: [0.48, 0.24, 0.11], dawn: [0.70, 0.30, 0.10], aurora: [0.0, 0.0, 0.0], auroraK: 0 },
+  winter:    { baseLo: [0.004, 0.010, 0.026], baseHi: [0.012, 0.024, 0.050], cloud: [0.08, 0.15, 0.28], haze: [0.10, 0.18, 0.28],
+               core: [0.28, 0.32, 0.46], dawn: [0.30, 0.40, 0.56], aurora: [0.10, 0.55, 0.40], auroraK: 1 },
+  christmas: { baseLo: [0.004, 0.010, 0.026], baseHi: [0.012, 0.022, 0.048], cloud: [0.07, 0.13, 0.26], haze: [0.08, 0.24, 0.16],
+               core: [0.46, 0.20, 0.16], dawn: [0.64, 0.46, 0.24], aurora: [0.14, 0.60, 0.32], auroraK: 1 }
+};
+const SKY_KEYS = ['baseLo', 'baseHi', 'cloud', 'haze', 'core', 'dawn', 'aurora'];
+
 export function createSpace(scene) {
+  const skyU = Object.fromEntries(SKY_KEYS.map((k) => ['u_' + k, { value: new THREE.Vector3(...SKY.summer[k]) }]));
+  skyU.u_auroraK = { value: 0 };
   const nebula = new THREE.Mesh(
     new THREE.SphereGeometry(260, 48, 32),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: { uTime: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, ...skyU },
       vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
         uniform float uTime; varying vec3 vPos;
+        uniform vec3 u_baseLo, u_baseHi, u_cloud, u_haze, u_core, u_dawn, u_aurora; uniform float u_auroraK;
         float hash(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float noise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
@@ -22,18 +42,26 @@ export function createSpace(scene) {
           float n1 = fbm(d * 2.0 + vec3(t, 0.0, -t));
           float n2 = fbm(d * 3.6 + vec3(5.2, 1.3, 2.8) + n1 * 1.8);
           float n3 = fbm(d * 7.0 + n2 * 2.0);
-          vec3 col = mix(vec3(0.006, 0.010, 0.020), vec3(0.014, 0.020, 0.036), d.y * 0.5 + 0.5);
+          vec3 col = mix(u_baseLo, u_baseHi, d.y * 0.5 + 0.5);
           float m1 = smoothstep(0.42, 0.85, n2);
           float m2 = smoothstep(0.48, 0.9, n1);
           float band = smoothstep(0.75, 0.0, abs(d.y - 0.15 + 0.25 * d.x));
           vec3 dawnDir = normalize(vec3(0.3, 0.12, -1.0));
           float dawn = max(0.0, dot(d, dawnDir));
-          col += vec3(0.10, 0.16, 0.19) * m1 * (0.5 + band);          // dusty teal clouds
-          col += vec3(0.30, 0.19, 0.10) * m2 * (0.4 + band * 0.8);    // amber haze
-          col += vec3(0.40, 0.27, 0.19) * pow(m1 * m2, 1.6) * 1.1;    // rose-gold cores
+          col += u_cloud * m1 * (0.5 + band);                          // soft clouds
+          col += u_haze * m2 * (0.4 + band * 0.8);                     // the warm (or icy) veil
+          col += u_core * pow(m1 * m2, 1.6) * 1.1;                      // bright hearts
           col += vec3(0.55, 0.46, 0.34) * pow(smoothstep(0.55, 0.95, n3) * m1, 2.0) * 0.4;
-          col += vec3(0.60, 0.36, 0.16) * pow(dawn, 5.0) * (0.45 + 0.35 * m2);  // a distant sunrise
+          col += u_dawn * pow(dawn, 5.0) * (0.45 + 0.35 * m2);          // a distant sunrise
           col += vec3(1.0, 0.86, 0.62) * pow(dawn, 70.0) * 1.4;
+          // northern lights: soft curtains drifting slowly round the sky (winter only)
+          if (u_auroraK > 0.001) {
+            float cur = fbm(vec3(d.x * 2.5 + t * 3.0, d.y * 0.5, d.z * 2.5 - t * 2.0));
+            float rays = 0.6 + 0.4 * sin(atan(d.z, d.x) * 40.0 + cur * 12.0);
+            float hgt = smoothstep(-0.5, -0.15, d.y) * (1.0 - smoothstep(0.25, 0.65, d.y)); // the band seen behind the planet
+            float au = smoothstep(0.45, 0.75, cur) * hgt * rays;
+            col += mix(u_aurora, u_aurora.bgr * vec3(1.2, 0.6, 1.4), smoothstep(-0.1, 0.5, d.y)) * au * 0.9 * u_auroraK;
+          }
           gl_FragColor = vec4(col * 0.55, 1.0);
         }`
     })
@@ -287,5 +315,23 @@ export function createSpace(scene) {
 
   const clouds = []; // (clouds removed: they blocked the close-up views)
 
-  return { nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds };
+  // the sky moves smoothly to a season's colours
+  const skyTarget = { ...SKY.summer };
+  const sky = {
+    set(name) {
+      Object.assign(skyTarget, SKY[name] || SKY.summer);
+      if (!this.ready) { // the first season is there from the start, without a fade
+        for (const key of SKY_KEYS) skyU['u_' + key].value.set(...skyTarget[key]);
+        skyU.u_auroraK.value = skyTarget.auroraK;
+        this.ready = true;
+      }
+    },
+    update(dt) {
+      const k = 1 - Math.exp(-dt * 1.2);
+      for (const key of SKY_KEYS) skyU['u_' + key].value.lerp(new THREE.Vector3(...skyTarget[key]), k);
+      skyU.u_auroraK.value += (skyTarget.auroraK - skyU.u_auroraK.value) * k;
+    }
+  };
+
+  return { sky, nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds };
 }

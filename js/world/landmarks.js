@@ -14,6 +14,7 @@ export function landmarkEntries(sections) {
     title: s.name,
     shape: s.landmark.shape,
     pos: s.landmark.pos,
+    yaw: Math.PI, // every door faces the plaza at the pole, where the roads come in
     color: s.color
   }));
 }

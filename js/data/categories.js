@@ -23,13 +23,13 @@ export const CATEGORIES = [
   { id: 'projects', view: 'room', room: 'atelier', name: "The aviator's atelier", nav: 'Projects', icon: '🛠️',
     color: '#86b6d6', landmark: { shape: 'hobbit', pos: [8, -5.4] }, entries: PROJECTS },
   { id: 'research', view: 'room', room: 'observatory', name: 'The observatory', nav: 'Research', icon: '🔭',
-    color: '#e8907e', landmark: { shape: 'dome', pos: [0, 8.5] }, entries: NOTES.filter((e) => e.kind === 'research') },
+    color: '#e8907e', landmark: { shape: 'observatory', pos: [0, 8.5] }, entries: NOTES.filter((e) => e.kind === 'research') },
   { id: 'notes', view: 'room', room: 'cardbook', name: 'The book of cards', nav: 'Notes', icon: '📖',
     color: '#9e3b3b', landmark: { shape: 'cardbook', pos: [-7.5, 4.5] }, entries: NOTES.filter((e) => e.kind !== 'research') },
   { id: 'experience', view: 'room', room: 'lamphall', name: "The lamplighter's hall", nav: 'Experience', icon: '🏮',
-    color: '#f2c46d', landmark: { shape: 'lamphouse', pos: [-7, -4.5] }, entries: EXPERIENCE },
+    color: '#f2c46d', landmark: { shape: 'cottage', pos: [-7, -4.5] }, entries: EXPERIENCE },
   { id: 'events', view: 'sky', name: 'The stargazing hill', nav: 'Events', icon: '🌠',
-    color: '#e8a87c', landmark: { shape: 'hill', pos: [7.5, 4.5] }, entries: EVENTS },
+    color: '#a99bd6', landmark: { shape: 'stargaze', pos: [7.5, 4.5] }, entries: EVENTS },
   { id: 'community', view: 'moonlet', name: 'Everlight', nav: 'Everlight', icon: '✨', entries: COMMUNITY }
 ];
 

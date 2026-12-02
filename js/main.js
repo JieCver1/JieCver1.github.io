@@ -4,6 +4,7 @@ import { CATEGORIES, SECTION_OF } from './data/categories.js';
 import { V3, UP, R, HOME_CTX, easeOutBack, easeInOut, rand, builders, surf } from './world/utils.js';
 import { createBuildings } from './world/buildings.js';
 import { createPlanetAndProps } from './world/planet.js';
+import { createSeasons, initSeasonUI } from './world/seasons.js';
 import { createSpace } from './world/space.js';
 import { createLandmarks } from './world/landmarks.js';
 import { createMoonlet } from './world/moonlet.js';
@@ -62,7 +63,8 @@ function setCrisp(crisp) {
 }
 
 // ---------- lights ----------
-scene.add(new THREE.HemisphereLight(0xffe8cc, 0x34465e, 0.9));
+const hemi = new THREE.HemisphereLight(0xffe8cc, 0x34465e, 0.9);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd6a0, 2.1);
 sun.position.set(30, 40, 22);
 sun.castShadow = true;
@@ -75,15 +77,18 @@ rim.position.set(12, 6, -40);
 scene.add(rim);
 
 // ---------- J-320: the rose, the landmarks and the story ----------
-const { nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds } = createSpace(scene);
+const { sky: seasonSky, nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds } = createSpace(scene);
 
 const world = new THREE.Group();
 scene.add(world);
 const homeCtx = { ...HOME_CTX, group: world };
 const home = createBuildings(homeCtx, byId.home.entries, { category: byId.home, startTime: 1.8 });
 const lms = createLandmarks(homeCtx, sections, { startTime: 2.2 });
-const { planet, story, lanterns, resetLantern } =
+const { planet, story, lanterns, resetLantern, seasonal } =
   createPlanetAndProps(world, [...byId.home.entries, ...lms.entries], { ...home.objs, ...lms.objs });
+// spring, summer, autumn, winter or Christmas: the header button switches, today's date picks the first
+const seasons = createSeasons(world, { ...seasonal, sky: seasonSky, lights: { hemi, sun } });
+initSeasonUI(seasons, (name) => Music.setSeason(name));
 
 // Everlight's moonlet, and the event constellation in the sky above J-320
 const moonlet = createMoonlet(scene, byId.community, { startTime: 3.4 });
@@ -195,6 +200,7 @@ async function goSection(secId) {
   closePanelOnly();
   view.section = secId;
   ui.setSection(secId);
+  Music.setMood(secId);
   if (sec.view === 'room') return enterRoom(secId);
   if (view.mode === 'inside') await swapToOutside();
   if (sec.view === 'rose') return flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 1.6);
@@ -211,7 +217,7 @@ async function openEntry(id) {
   const secId = SECTION_OF[id];
   const sec = byId[secId];
   if (!sec) return;
-  if (view.section !== secId) { view.section = secId; ui.setSection(secId); }
+  if (view.section !== secId) { view.section = secId; ui.setSection(secId); Music.setMood(secId); }
   const data = entryData(id);
   view.activeId = id;
   ui.setActiveEntry(id);
@@ -279,6 +285,7 @@ async function goOutside() {
   if (view.mode === 'inside') { view.busy = true; await swapToOutside(); view.busy = false; }
   view.section = 'home';
   ui.setSection('home');
+  Music.setMood('planet');
   return flyTo(HOME_POS.clone(), HOME_TARGET.clone(), 1.6);
 }
 
@@ -476,6 +483,9 @@ function animate() {
     p.material.opacity = (1 - k) * 0.55;
   });
   for (const tail of story.tails) tail.rotation.y = Math.sin(t * 2.2) * 0.45;
+  for (const st of story.stars) st.rotation.y = t * 1.2;
+  seasons.update(dt, t);
+  story.santa.update(dt, t);
 
   if (story.fox && story.fox.root.userData.built) {
     const f = story.fox;

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { V3, UP, R, mat, glowMat, box, rand, noise3, buildIn, surf, surfN, randomDir, biome } from './utils.js';
-import { makeAtmosphere } from './palette.js';
+import { makeAtmosphere, PALETTE } from './palette.js';
+import { buildRoads } from './roads.js';
+import { buildVillage } from './village.js';
+import { buildChristmas } from './christmas.js';
+import { createSeasonDecor } from './seasonDecor.js';
 
 export function createPlanetAndProps(world, projects, projectObjs) {
   const planet = (() => {
@@ -8,15 +12,23 @@ export function createPlanetAndProps(world, projects, projectObjs) {
     const p = geo.attributes.position;
     const cols = new Float32Array(p.count * 3);
     const c = new THREE.Color(), a = new V3(), b = new V3(), d = new V3();
+    const faces = []; // each face's terrain kind and colour slot, so seasons.js can recolour it
     for (let i = 0; i < p.count; i += 3) {
       a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2);
       const n = a.add(b).add(d).normalize();
-      c.set(biome(n).hex);
+      const bi = biome(n);
+      faces.push({
+        kind: bi.kind, idx: Math.max(0, PALETTE.terrain[bi.kind].indexOf(bi.hex)),
+        p: noise3(n.x * 7 + 3, n.y * 7, n.z * 7 - 2), // finer patches: snow drifts, dry grass, fallen leaves
+        rnd: Math.random()                              // single faces: flowers, sparkles, bare earth
+      });
+      c.set(bi.hex);
       for (let k = 0; k < 3; k++) cols.set([c.r, c.g, c.b], (i + k) * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 }));
     mesh.receiveShadow = true;
+    mesh.userData.faces = faces;
     world.add(mesh);
     buildIn(mesh, 0.1, { dur: 1.3, drop: 0 });
     return mesh;
@@ -27,29 +39,15 @@ export function createPlanetAndProps(world, projects, projectObjs) {
   world.add(atmosphere);
   buildIn(atmosphere, 0.6, { dur: 1.4, drop: 0 });
 
-  // stone paths: north pole → each featured building
-  const pathPoints = [];
-  {
-    const pathMat = mat('#eadab0');
-    projects.filter(p => p.id !== 'about' && !p.minor).forEach((p, i) => {
-      const [x, z] = p.pos; const len = Math.hypot(x, z);
-      const steps = Math.floor(len / 1.1);
-      for (let s = 2; s < steps - 1; s++) {
-        const t = s / steps;
-        const S = surf(x * t + rand(-.1, .1), z * t + rand(-.1, .1), 0.02);
-        const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 6), pathMat);
-        stone.position.copy(S.pos); stone.quaternion.copy(S.q);
-        stone.receiveShadow = true;
-        world.add(stone);
-        pathPoints.push(S.pos);
-        buildIn(stone, 1.4 + i * 0.1 + s * 0.03, { dur: 0.4, drop: 1, dir: S.n });
-      }
-    });
-  }
+  // the plaza round the rose and a cobbled road to each landmark's door, each bent a little to
+  // steer round the story props (fox, volcanoes, baobabs, sheep)
+  const landmarkList = projects.filter((p) => p.id.startsWith('lm-'));
+  const ROAD_BENDS = { 'lm-projects': -0.7, 'lm-research': -0.5, 'lm-notes': -1.0, 'lm-experience': 0.5, 'lm-events': 0.6 };
+  const { roads, pathPoints } = buildRoads(world, landmarkList.map((p) => ({ id: p.id, pos: p.pos, bend: ROAD_BENDS[p.id] || 0 })));
 
   /* ---------- a little story: rose, volcanoes, baobabs, fox, lamp, sunset chair, sheep ---------- */
   const propSpots = [];
-  const story = { smokes: [], tails: [], lamps: [], fox: null, prince: null };
+  const story = { smokes: [], tails: [], lamps: [], fox: null, prince: null, baobabLeaves: [] };
 
   // yaw (around the local up axis) that turns a prop at map point `from` to face map point `to`
   function yawToward(from, to) {
@@ -271,6 +269,7 @@ function makeLittlePrince() {
   function makeBaobab(sc = 1) {
     const g = new THREE.Group();
     const bark = mat('#9c7b5a'), leaf = mat('#7a9a52');
+    story.baobabLeaves.push(leaf); // seasons.js recolours it
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * sc, 0.5 * sc, 1.7 * sc, 7), bark);
     trunk.position.y = 0.85 * sc; g.add(trunk);
     for (let i = 0; i < 4; i++) {
@@ -393,13 +392,28 @@ function makeFox() {
   placeProp(makeLamp(), 0.4, -6.2, { footprint: 1.0, delay: 2.8 });
   placeProp(makeChair(), -3.2, -8.4, { yaw: yawToward([-3.2, -8.4], [-2.9, -9.4]), footprint: 1.0, delay: 3.0 });
   placeProp(makeSheep(), -4.6, 8.0, { yaw: 0.6, footprint: 1.6, delay: 3.1 });
+
+  // lamp posts, a signpost, benches, flower beds and bushes along the roads and round the plaza
+  buildVillage(placeProp, roads, landmarkList);
+
+  // Christmas decorations, hidden until the Christmas season (seasons.js)
+  const christmas = buildChristmas(placeProp, roads, world);
+  story.stars = christmas.spin;
+  story.santa = christmas.flight;
   
 
   /* ---------- trees, rocks and magic flora all around the planet ---------- */
+  const leaves = { crowns: [], baobab: story.baobabLeaves }, snowCaps = [];
+  const decor = createSeasonDecor(world);
   {
     const occupied = Object.values(projectObjs).map(o => [o.basePos, o.size * 0.75 + 0.6]).concat(propSpots);
     const free = (pt, d) => !occupied.some(([q, r]) => q.distanceTo(pt) < r + d) && !pathPoints.some(q => q.distanceTo(pt) < 0.9 + d);
-    const trunkM = mat('#6b4632'), leafA = mat('#4f9a5b'), leafB = mat('#3f8058'), leafC = mat('#efb592'), leafD = mat('#3f7f78');
+    const trunkM = mat('#6b4632');
+    // round and cone trees keep separate leaf materials, so a season can colour them apart
+    // (autumn turns the round ones orange while the pines stay green); slots: A, B, blossom, magic
+    leaves.round = ['#4f9a5b', '#3f8058', '#efb592', '#3f7f78'].map((c) => mat(c));
+    leaves.cone = ['#4f9a5b', '#3f8058', '#efb592', '#3f7f78'].map((c) => mat(c));
+    const snowM = mat('#f6f8fa');
     const rockM = mat('#857d72');
     const shroomStem = mat('#efe6d6');
     const shroomCaps = ['#ffc46b', '#ffa77a', '#a8e6da'].map(c => glowMat(c, 1.2));
@@ -447,22 +461,43 @@ function makeFox() {
       } else if (rocks < 22 && Math.random() < 0.18) {
         const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.35, 0.8), 0), rockM);
         r.castShadow = true; r.scale.y = rand(0.5, 0.9);
+        const rs = r.geometry.parameters.radius;
         place(r, n, 0.1, delay, 0.9); rocks++;
+        decor.rock(r, rs);
       } else if (trees < 90) {
         const tree = new THREE.Group();
         const h = rand(0.7, 1.3);
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, h, 5), trunkM);
         trunk.position.y = h / 2; trunk.castShadow = true;
-        const leafMat = b.kind === 'magic' ? leafD : (Math.random() < 0.15 ? leafC : (Math.random() < 0.5 ? leafA : leafB));
+        const slot = b.kind === 'magic' ? 3 : (Math.random() < 0.15 ? 2 : (Math.random() < 0.5 ? 0 : 1));
         const round = Math.random() < 0.4;
-        const leaves = round
-          ? new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.75, 1.05), 0), leafMat)
-          : new THREE.Mesh(new THREE.ConeGeometry(rand(0.7, 1.0), rand(1.6, 2.4), 6), leafMat);
-        leaves.position.y = h + (round ? 0.5 : 0.8); leaves.castShadow = true;
-        tree.add(trunk, leaves);
+        const cr = rand(0.7, 1.0), ch = rand(1.6, 2.4);
+        const crown = round
+          ? new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.75, 1.05), 0), leaves.round[slot])
+          : new THREE.Mesh(new THREE.ConeGeometry(cr, ch, 6), leaves.cone[slot]);
+        crown.position.y = h + (round ? 0.5 : 0.8); crown.castShadow = true;
+        tree.add(trunk, crown);
+        if (round) leaves.crowns.push(crown);
+        if (!round) { // a cap of snow on the pine's top, shown in winter
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(cr * 0.45, ch * 0.4, 6), snowM);
+          cap.position.y = crown.position.y + ch * 0.31; cap.visible = false;
+          tree.add(cap); snowCaps.push(cap);
+        }
         place(tree, n, -0.05, delay, 1.0); trees++;
+        decor.tree(tree, { round, h, cy: crown.position.y, cr: round ? crown.geometry.parameters.radius : cr });
       }
     }
+
+    // spots of ground that change most with the seasons: flowers, leaf piles, drifts...
+    for (let i = 0, tries = 0; i < 120 && tries < 3000; tries++) {
+      const n = randomDir(), pt = n.clone().multiplyScalar(R);
+      if (biome(n).kind === 'water' || !free(pt, 0.35)) continue;
+      const S = surfN(n, -0.02);
+      decor.spot(S.pos, S.q, i++);
+    }
+    // snow piled against every building in winter
+    for (const o of Object.values(projectObjs)) decor.around(o.basePos, o.size * 0.62 + 0.3);
+    decor.finish();
   }
 
   /* ---------- sky lanterns: little wishes drifting up from the planet ---------- */
@@ -488,5 +523,5 @@ function makeFox() {
     }
   }
 
-  return { planet, story, lanterns, resetLantern };
+  return { planet, story, lanterns, resetLantern, seasonal: { planet, leaves, snowCaps, christmas: christmas.items, decor } };
 }

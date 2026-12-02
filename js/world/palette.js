@@ -42,6 +42,17 @@ export const PALETTE = {
 
 export const ACCENT_LIST = Object.values(PALETTE.accents);
 
+// Each landmark on J-320 has a style of its own, drawn from the same warm storybook family
+// (sandstone, walnut, honey, moss, wine, lavender, sky and the planet's greens), so no two
+// buildings repeat a colour scheme but the planet still reads as one place.
+export const LANDMARK_STYLES = {
+  research:   { wall: '#e6cfa3', stone: '#c9a77a', dome: '#d9826a', rib: '#f0c27a', brass: '#c9a24a', base: '#b8a48a' },
+  notes:      { stone: '#6f8068', moss: '#8fa37e', leather: '#6e2538', gold: '#f5c87a' },
+  experience: { plaster: '#f1e3c4', beam: '#6b4a2f', thatch: '#d6a75a', thatchDark: '#b98a45', stone: '#a89884', lamp: '#f2c46d', fence: '#efe6d6' },
+  events:     { deck: '#a57650', blanket: '#a99bd6', blanketAlt: '#e6def5', scope: '#8f7cc4', brass: '#d4ae6c' },
+  projects:   { door: '#86b6d6' }
+};
+
 // The soft warm atmosphere every planet shares
 export function makeAtmosphere(radius, strength = 0.4, color = PALETTE.atmosphere) {
   const [r, g, b] = color;
