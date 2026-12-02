@@ -187,7 +187,7 @@ You're welcome to use this project as the starting point for your own portfolio.
 
 **Please give credit:** say where it comes from in your repository's README or in its description, for example:
 
-> Portfolio design based on [Asteroid J-320 by Jie Chen](https://github.com/JieCver1/JieCver1.github.io).
+> Portfolio design based on [Asteroid J-320 by JieCver1](https://github.com/JieCver1/JieCver1.github.io).
 
 Please also:
 - replace my personal content (`js/data/`), name, links and images with your own
@@ -200,4 +200,3 @@ Please also:
 - Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Inter](https://fonts.google.com/specimen/Inter) (SIL Open Font Licence)
 - Inspiration: *Le Petit Prince*, Antoine de Saint-Exupéry (1943) — J-320 is my own asteroid, named in the spirit of the little prince's B-612
 - The card book is a homage to the magic book of cards in *Cardcaptor Sakura* (CLAMP); the book and cards here are original designs
-- Design, models and code: Jie Chen
