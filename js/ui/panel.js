@@ -15,6 +15,26 @@ function elt(tag, text, cls) {
 }
 
 const SUB_LIMIT = 12;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// "13", "Top 3", "96.8%", "4.7 s", "27/30L": count the first number up from 0, keep the rest
+function countUp(el, text, delay) {
+  const m = /^(\D*?)(\d+(?:\.\d+)?)(.*)$/.exec(text);
+  // leave "F1 0.96" alone: a number glued to letters is a name, not a quantity
+  if (!m || calm() || /[A-Za-z]$/.test(m[1])) { el.textContent = text; return; }
+  const [, pre, num, post] = m, target = parseFloat(num), dec = (num.split('.')[1] || '').length;
+  const dur = 900, t0 = performance.now() + delay;
+  el.textContent = pre + (0).toFixed(dec) + post;
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = k >= 1 ? text : pre + (target * e).toFixed(dec) + post;
+    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// "Group — a, b, c" points become a label with a row of chips
+const CHIP_RE = /^(.+?)\s+—\s+(.+,.+)$/;
 
 export function createUI({ sections, entryLookup, onSection, onEntry, onBack, onClosePanel, onOutside }) {
   const byId = Object.fromEntries(sections.map((c) => [c.id, c]));
@@ -57,11 +77,37 @@ function showPanel(p) {
     $('pMeta').textContent = isBookPage ? (p.meta || 'ARCANE ARCHIVE') : (p.meta || '');
     $('pTitle').textContent = p.title;
     fill($('pDesc'), p.desc, t => elt('p', t));
-    fill($('pStats'), p.stats, ([v, l]) => { const d = elt('div'); d.append(elt('b', v), elt('span', l)); return d; });
+    let si = 0;
+    fill($('pStats'), p.stats, ([v, l]) => {
+      const d = elt('div'), b = elt('b');
+      if (isBookPage) b.textContent = v; else countUp(b, v, 420 + si * 120);
+      d.style.setProperty('--tw', `${(si++ * 0.7).toFixed(1)}s`);
+      d.append(b, elt('span', l));
+      return d;
+    });
     $('pStats').style.display = p.stats?.length ? '' : 'none';
     $('pPointsH').textContent = p.pointsTitle || 'Highlights';
     $('pPointsH').style.display = p.points?.length ? '' : 'none';
-    fill($('pPoints'), p.points, t => elt('li', t));
+    const asChips = !isBookPage && p.points?.length && p.points.every(t => CHIP_RE.test(t));
+    $('pPoints').classList.toggle('as-chips', !!asChips);
+    fill($('pPoints'), p.points, t => {
+      if (!asChips) return elt('li', t);
+      const [, group, items] = CHIP_RE.exec(t);
+      const li = elt('li'), row = elt('div', null, 'chips');
+      items.split(/,\s*/).forEach(x => row.appendChild(elt('span', x)));
+      li.append(elt('small', group, 'chip-label'), row);
+      return li;
+    });
+    const hasFacts = !isBookPage && p.facts?.length;
+    $('pFactsH').textContent = p.factsTitle || 'Fun facts';
+    $('pFactsH').style.display = hasFacts ? '' : 'none';
+    $('pFacts').style.display = hasFacts ? '' : 'none';
+    // a fact is a string, or { text, fancy, cite } for the highlighted closing line
+    fill($('pFacts'), hasFacts ? p.facts : [], f => {
+      const li = elt('li', f.text ?? f, f.fancy ? 'fancy' : '');
+      if (f.cite) li.appendChild(elt('cite', `— ${f.cite}`));
+      return li;
+    });
     $('pTechH').textContent = isBookPage ? 'STACK & TOOLS' : 'Built with';
     $('pTechH').style.display = p.tech?.length ? '' : 'none';
     fill($('pTech'), p.tech, t => elt('span', t));
@@ -77,6 +123,19 @@ function showPanel(p) {
       else {
         a.href = l.url;
         if (/^https?:/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+        // email: also copy the address, for visitors with no mail app set up
+        const addr = l.email || (l.url.startsWith('mailto:') ? l.url.slice(7) : '');
+        if (addr) {
+          a.classList.add('mail');
+          a.title = `Write to ${addr} (the address is also copied)`;
+          a.addEventListener('click', () => {
+            navigator.clipboard?.writeText(addr).then(() => {
+              a.textContent = 'Copied ✓';
+              a.classList.add('copied');
+              setTimeout(() => { a.textContent = l.label; a.classList.remove('copied'); }, 1800);
+            }).catch(() => {});
+          });
+        }
       }
       return a;
     });
@@ -99,6 +158,21 @@ function showPanel(p) {
         navRow.append(prevBtn, counter, nextBtn);
         linksEl.appendChild(navRow);
       }
+    }
+
+    // entries with linksFirst (About me) show their buttons right under the description
+    const body = panel.querySelector('.body');
+    if (p.linksFirst && !isBookPage) $('pDesc').after(linksEl); else body.appendChild(linksEl);
+    linksEl.classList.toggle('first', !!(p.linksFirst && !isBookPage));
+
+    // gold shimmer on the name in About me; staggered fade-up for every regular panel
+    $('pTitle').classList.toggle('shimmer', p.id === 'about');
+    body.classList.remove('reveal');
+    if (!isBookPage) {
+      let i = 0;
+      for (const k of body.children) if (k.style.display !== 'none') k.style.setProperty('--i', i++);
+      void body.offsetWidth; // restart the animation on every open
+      body.classList.add('reveal');
     }
 
     panel.scrollTop = 0;

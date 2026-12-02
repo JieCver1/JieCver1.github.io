@@ -155,6 +155,64 @@ nav .cats .soon { margin-left: 7px; font-size: 10px; padding: 1px 5px; border-ra
 .links a.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .note { font-size: 13px; color: var(--muted); margin-top: 16px; }
 
+/* ---------- panel polish: reveal, twinkling stats, shimmer name, tool chips, contact ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.panel .body.reveal > * { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 160ms); }
+
+.stats div { position: relative; }
+.panel:not(.book-page) .stats div::before { content: "✦"; position: absolute; top: -9px; left: -2px; font-size: 13px; line-height: 1;
+  color: var(--accent); text-shadow: 0 0 8px rgba(245, 200, 122, .8); animation: twinkle 2.8s ease-in-out infinite;
+  animation-delay: var(--tw, 0s); }
+@keyframes twinkle { 0%, 100% { opacity: .35; transform: scale(.75); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+.panel:not(.book-page) .stats b { font-variant-numeric: tabular-nums; }
+
+.panel h2.shimmer { background: linear-gradient(100deg, var(--ink) 0 38%, #ffe6b0 46%, #f5c87a 50%, #ffe6b0 54%, var(--ink) 62% 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 5s ease-in-out 1s infinite; }
+.panel .body.reveal > h2.shimmer { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both, shimmer 5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 60ms + 160ms), 1s; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } }
+
+/* skills as CV rows: label column on the left, chips on the right, hairlines between */
+.panel ul.points.as-chips { gap: 0; border-top: 1px solid var(--line); }
+.panel ul.points.as-chips li { padding: 11px 0; display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start;
+  border-bottom: 1px solid var(--line); }
+.panel ul.points.as-chips li::before { display: none; }
+.chip-label { font-size: 11px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--accent);
+  font-weight: 600; line-height: 1.3; padding-top: 5px; }
+.as-chips .chips { gap: 5px; }
+.as-chips .chips span { font-size: 12px; padding: 3px 9px; color: #e4e8ef; transition: border-color .2s, box-shadow .2s, color .2s, background .2s; }
+@media (max-width: 420px) { .panel ul.points.as-chips li { grid-template-columns: 1fr; gap: 6px; } }
+
+/* fun facts: a soft gold card, each fact behind a little sparkle */
+.panel ul.facts { list-style: none; display: grid; gap: 10px; padding: 14px 16px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(245, 200, 122, .10), rgba(245, 200, 122, .03));
+  border: 1px solid rgba(245, 200, 122, .28); }
+.panel ul.facts li { position: relative; padding-left: 24px; font-size: 14px; line-height: 1.5; color: #e4e8ef; }
+.panel ul.facts li::before { content: "✧"; position: absolute; left: 0; top: -1px; font-size: 15px; color: var(--accent); }
+/* the Little Prince line: gold italic under a dotted hairline, with a twinkling star */
+.panel ul.facts li.fancy { margin-top: 4px; padding-top: 12px; border-top: 1px dashed rgba(245, 200, 122, .3);
+  font-style: italic; color: #ffe6b0; }
+.panel ul.facts li.fancy { font-size: 15.5px; }
+.panel ul.facts li cite { display: block; margin-top: 4px; font-size: 12px; font-style: normal; letter-spacing: .4px;
+  color: var(--accent); opacity: .75; }
+.panel ul.facts li.fancy::before { content: "✦"; top: 11px; text-shadow: 0 0 8px rgba(245, 200, 122, .8);
+  animation: twinkle 2.8s ease-in-out infinite; }
+.as-chips .chips span:hover { border-color: rgba(245, 200, 122, .7); color: #fff; background: rgba(245, 200, 122, .1);
+  box-shadow: 0 0 14px rgba(245, 200, 122, .28); }
+
+.links a { transition: transform .15s, box-shadow .2s, background .2s; }
+.links a:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245, 200, 122, .28); }
+.links a.ghost:hover { box-shadow: none; border-color: rgba(245, 200, 122, .6); color: var(--accent); }
+.links.first { margin: 4px 0 22px; }
+.links a.mail::before { content: "✉"; margin-right: 8px; }
+.links a.mail.copied::before { content: none; }
+.links a.mail.copied { background: #9ccfb8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel .body.reveal > *, .stats div::before, .panel h2.shimmer { animation: none; }
+}
+
 /* ---------- loader ---------- */
 .loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #0b1020; transition: opacity .8s; }
 .loader.done { opacity: 0; pointer-events: none; }
