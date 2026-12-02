@@ -145,43 +145,106 @@ function makeItem(scene, items, pickables, e, group, mats, anchor, focusTarget, 
 }
 
 /* ---------- the four rooms ---------- */
-// The workshop is a tech lab: projects stand on turntables on workbenches, grouped by kind
-// (one banner per group), surrounded by shelves of parts, a server rack, a robot arm and tools.
-const LAB_GROUPS = [
-  ['competition', 'Competitions'],
-  ['bsc-final', 'BSc final projects'],
-  ['course', 'Course projects'],
-  ['personal', 'Personal projects']
-];
+// The workshop is an industrial hall: concrete floor with hazard lines, corrugated metal walls,
+// steel beams, pipes, a gantry crane, a forklift, drums and pallets. Projects are scattered
+// around the hall on different stands (pallets, crates, pedestals, carts, hanging from chains),
+// at irregular spots and angles, like pieces in a real lab.
+function buildIndustrialShell(scene, W, D, H, rnd) {
+  scene.background = new THREE.Color('#0b1020');
+  const concreteA = mat('#8b8c88', { roughness: 0.95 }), concreteB = mat('#7e807b', { roughness: 0.95 });
+  const T = 2;
+  for (let x = -W / 2; x < W / 2 - 0.01; x += T) {
+    for (let z = -D / 2; z < D / 2 - 0.01; z += T) {
+      const tile = bx(Math.min(T, W / 2 - x) - 0.04, 0.2, Math.min(T, D / 2 - z) - 0.04,
+        ((x + z) / T) % 2 === 0 ? concreteA : concreteB, x + Math.min(T, W / 2 - x) / 2, -0.1, z + Math.min(T, D / 2 - z) / 2);
+      tile.receiveShadow = true;
+      scene.add(tile);
+    }
+  }
+  // hazard-striped walkway lines
+  const yellow = mat('#e6b43c'), black = mat('#2a2a30');
+  for (const lx of [-W / 2 + 2.0, W / 2 - 2.0]) {
+    for (let z = -D / 2 + 0.6, i = 0; z < D / 2 - 0.4; z += 0.5, i++) scene.add(bx(0.18, 0.02, 0.48, i % 2 ? yellow : black, lx, 0.01, z));
+  }
+
+  // corrugated metal walls
+  const panel = mat('#6c737c', { roughness: 0.6, metalness: 0.35 }), rib = mat('#5d636b', { roughness: 0.6, metalness: 0.4 });
+  scene.add(bx(W, H, 0.3, panel, 0, H / 2, -D / 2));
+  scene.add(bx(0.3, H, D, panel, -W / 2, H / 2, 0), bx(0.3, H, D, panel, W / 2, H / 2, 0));
+  for (let x = -W / 2 + 0.4; x < W / 2; x += 0.6) scene.add(bx(0.18, H, 0.08, rib, x, H / 2, -D / 2 + 0.18));
+  for (let z = -D / 2 + 0.4; z < D / 2; z += 0.6) {
+    scene.add(bx(0.08, H, 0.18, rib, -W / 2 + 0.18, H / 2, z), bx(0.08, H, 0.18, rib, W / 2 - 0.18, H / 2, z));
+  }
+  // steel I-beams across the ceiling and columns along the walls
+  const steel = mat('#3d4250', { roughness: 0.5, metalness: 0.5 });
+  for (let z = -D / 2 + 1.5; z < D / 2; z += 3.2) {
+    scene.add(bx(W, 0.12, 0.4, steel, 0, H - 0.1, z), bx(W, 0.45, 0.08, steel, 0, H - 0.4, z), bx(W, 0.12, 0.4, steel, 0, H - 0.65, z));
+    for (const sx of [-W / 2 + 0.35, W / 2 - 0.35]) scene.add(bx(0.4, H, 0.4, steel, sx, H / 2, z));
+  }
+  // exposed pipes along the back wall
+  const pipeCols = [PALETTE.accents.terracotta, PALETTE.accents.amber, '#7f8a96'];
+  [5.2, 5.6, 6.0].forEach((y, i) => {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, W - 0.6, 8), mat(pipeCols[i], { metalness: 0.3 }));
+    pipe.rotation.z = Math.PI / 2; pipe.position.set(0, y, -D / 2 + 0.45 + i * 0.05);
+    scene.add(pipe);
+  });
+  // high strip windows showing the night sky
+  for (let x = -W / 2 + 2; x < W / 2 - 1.5; x += 3) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.8), new THREE.MeshBasicMaterial({ map: windowTexture() }));
+    win.position.set(x + 0.5, H - 1.6, -D / 2 + 0.17);
+    scene.add(win, bx(2.4, 0.1, 0.12, steel, x + 0.5, H - 1.15, -D / 2 + 0.2), bx(2.4, 0.1, 0.12, steel, x + 0.5, H - 2.05, -D / 2 + 0.2));
+  }
+
+  // industrial pendant lamps (cone shades over warm bulbs)
+  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2a2622, 0.75));
+  const bulb = glowMat(PALETTE.glow, 2.2), shade = mat('#2f333d', { metalness: 0.4 });
+  for (let z = -D / 2 + 2.5; z < D / 2 - 1; z += 4.2) {
+    for (const x of [-W / 4, W / 4]) {
+      const sh = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.45, 10, 1, true), shade);
+      sh.position.set(x, H - 1.6, z);
+      scene.add(sh, bx(0.03, 1.2, 0.03, steel, x, H - 0.9, z), bx(0.22, 0.18, 0.22, bulb, x, H - 1.85, z));
+    }
+  }
+  const key = new THREE.PointLight(0xffd6a0, 55, Math.max(W, D) * 2.2, 1.5);
+  key.position.set(0, H - 1.8, 0);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe6ff, 0.45);
+  fill.position.set(6, 9, 8);
+  scene.add(fill);
+}
+
+const STANDS = ['pallet', 'crate', 'cart', 'hanging', 'drum'];
 
 function workshop(scene, entries, items, pickables, fx) {
-  const cols = 3, rowGap = 3.7;
-  const known = LAB_GROUPS.map((g) => g[0]);
-  const rows = [];
-  for (const [kind, title] of [...LAB_GROUPS, ['other', 'Other projects']]) {
-    const list = entries.filter((e) => (known.includes(e.kind) ? e.kind : 'other') === kind);
-    for (let i = 0; i < list.length; i += cols) rows.push({ title: i === 0 ? title : null, list: list.slice(i, i + cols) });
-  }
-  const W = 15, D = Math.max(10, rows.length * rowGap + 5.5);
-  buildShell(scene, W, D);
-
-  const metal = mat('#8d96a8', { roughness: 0.45, metalness: 0.3 });
-  const darkMetal = mat('#3a3a48', { roughness: 0.5, metalness: 0.3 });
-  const rnd = seeded(42);
+  const rnd = seeded(612);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const n = entries.length;
+  const W = 17, H = 7.2, D = Math.max(13, Math.ceil(n * 10 / (W - 6)) + 6);
+  buildIndustrialShell(scene, W, D, H, rnd);
 
-  /* ---------- the lab around the benches ---------- */
-  // hanging biplane and tool wall
-  const { group: plane } = makeBiplane();
-  plane.scale.setScalar(1.3); plane.position.set(3.2, 4.9, -D / 2 + 2.0); plane.rotation.y = 2.6;
-  scene.add(plane);
-  scene.add(bx(4.2, 1.8, 0.08, '#8a6a4a', -3.2, 2.9, -D / 2 + 0.2));
-  [[-4.6, 3.3, 0.8], [-3.8, 3.1, 1.1], [-2.9, 3.2, 0.9], [-2.0, 3.0, 1.2]].forEach(([x, y, h]) => scene.add(bx(0.12, h, 0.1, darkMetal, x, y, -D / 2 + 0.28)));
-  scene.add(bx(0.5, 0.08, 0.08, PALETTE.accents.terracotta, -1.5, 3.4, -D / 2 + 0.28), bx(0.35, 0.35, 0.1, PALETTE.accents.amber, -1.5, 2.6, -D / 2 + 0.28));
+  const steel = mat('#3d4250', { roughness: 0.5, metalness: 0.5 });
+  const yellow = mat('#e6b43c'), black = mat('#2a2a30');
+  const woodM = mat(PALETTE.wood), woodDarkM = mat(PALETTE.woodDark);
+  const binCols = [PALETTE.accents.sky, PALETTE.accents.peach, PALETTE.accents.sage, PALETTE.accents.amber, PALETTE.accents.mint, '#9aa3b8'];
+  const blocked = []; // [x, z, radius] spots already used by props or projects
+  const place = (obj, x, z, r) => { obj.position.x = x; obj.position.z = z; scene.add(obj); blocked.push([x, z, r]); return obj; };
 
-  // server rack with blinking lights (back wall, right of centre)
+  /* ---------- the hall's machines and clutter ---------- */
+  // gantry crane: rails along both walls and a bridge with a hoist
+  for (const sx of [-W / 2 + 0.9, W / 2 - 0.9]) scene.add(bx(0.3, 0.3, D - 0.6, yellow, sx, H - 1.0, 0));
+  const bridgeZ = -D / 2 + D * 0.38;
+  scene.add(bx(W - 1.8, 0.4, 0.5, yellow, 0, H - 0.95, bridgeZ));
+  for (let x = -W / 2 + 1.2, i = 0; x < W / 2 - 1.2; x += 0.6, i++) scene.add(bx(0.3, 0.42, 0.52, i % 2 ? yellow : black, x, H - 0.95, bridgeZ));
+  const hoistX = W * 0.22;
+  scene.add(bx(0.7, 0.5, 0.7, black, hoistX, H - 1.4, bridgeZ), bx(0.04, 2.0, 0.04, steel, hoistX, H - 2.6, bridgeZ));
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 6, 10, Math.PI * 1.4), steel);
+  hook.position.set(hoistX, H - 3.75, bridgeZ);
+  scene.add(hook);
+  fx.hook = hook;
+
+  // server rack with blinking lights
   const rack = new THREE.Group();
-  rack.add(bx(1.3, 3.2, 0.9, darkMetal, 0, 1.6, 0));
+  rack.add(bx(1.3, 3.2, 0.9, '#3a3a48', 0, 1.6, 0));
   for (let r = 0; r < 7; r++) {
     rack.add(bx(1.1, 0.32, 0.05, '#23232e', 0, 0.45 + r * 0.4, 0.46));
     for (let l = 0; l < 3; l++) {
@@ -190,100 +253,150 @@ function workshop(scene, entries, items, pickables, fx) {
       fx.blinkers.push({ m, phase: rnd() * 10, speed: 1 + rnd() * 3 });
     }
   }
-  rack.position.set(0.6, 0, -D / 2 + 0.65);
-  scene.add(rack);
+  place(rack, W / 2 - 2.6, -D / 2 + 0.9, 1.3);
 
-  // shelving racks full of parts along the walls (left wall only in front of the window)
-  const binCols = [PALETTE.accents.sky, PALETTE.accents.peach, PALETTE.accents.sage, PALETTE.accents.amber, PALETTE.accents.mint, '#9aa3b8'];
-  const shelfUnit = (x, z, faceRight) => {
+  // tool wall and workbench in the back-left corner
+  scene.add(bx(3.6, 1.8, 0.08, '#8a6a4a', -W / 2 + 3.2, 2.6, -D / 2 + 0.25));
+  [[-W / 2 + 1.8, 3.0, 0.8], [-W / 2 + 2.5, 2.8, 1.1], [-W / 2 + 3.3, 2.9, 0.9], [-W / 2 + 4.1, 2.7, 1.2]].forEach(([x, y, h]) => scene.add(bx(0.12, h, 0.1, '#3a3a48', x, y, -D / 2 + 0.32)));
+  const bench = new THREE.Group();
+  bench.add(bx(3.2, 0.14, 1.1, woodM, 0, 1.0, 0));
+  for (const dx of [-1.5, 1.5]) for (const dz of [-0.45, 0.45]) bench.add(bx(0.1, 1.0, 0.1, steel, dx, 0.5, dz));
+  bench.add(bx(0.6, 0.4, 0.4, '#c0392b', -0.9, 1.27, 0), bx(0.25, 0.5, 0.25, '#2f333d', 0.6, 1.32, -0.1));
+  place(bench, -W / 2 + 3.2, -D / 2 + 1.0, 1.8);
+
+  // shelves of parts along the right wall
+  const shelfUnit = (x, z) => {
     const g = new THREE.Group();
-    for (const dz of [-1.0, 1.0]) for (const dx of [-0.35, 0.35]) g.add(bx(0.06, 3.6, 0.06, darkMetal, dx, 1.8, dz));
+    for (const dz of [-1.0, 1.0]) for (const dx of [-0.35, 0.35]) g.add(bx(0.06, 3.6, 0.06, steel, dx, 1.8, dz));
     for (const y of [0.4, 1.3, 2.2, 3.1]) {
-      g.add(bx(0.8, 0.05, 2.1, metal, 0, y, 0));
+      g.add(bx(0.8, 0.05, 2.1, mat('#8d96a8', { metalness: 0.3 }), 0, y, 0));
       let zz = -0.9;
       while (zz < 0.85) {
-        const kind = rnd();
-        if (kind < 0.55) { // parts bin
-          const w = 0.35 + rnd() * 0.2;
-          g.add(bx(0.55, 0.3, w, pick(binCols), 0, y + 0.18, zz + w / 2));
-          zz += w + 0.06;
-        } else if (kind < 0.75) { // cable spool
-          const spool = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.08, 6, 10), mat(pick(binCols)));
-          spool.position.set(0, y + 0.27, zz + 0.2); spool.rotation.y = Math.PI / 2;
-          g.add(spool);
-          zz += 0.5;
-        } else { // small electronics box with a status light
-          g.add(bx(0.5, 0.22, 0.4, '#2f2b45', 0, y + 0.14, zz + 0.2));
-          const m = glowMat(pick([PALETTE.accents.sage, PALETTE.glow]), 1.4);
-          g.add(bx(0.03, 0.05, 0.05, m, faceRight ? 0.26 : -0.26, y + 0.16, zz + 0.3));
-          fx.blinkers.push({ m, phase: rnd() * 10, speed: 0.5 + rnd() });
-          zz += 0.48;
-        }
+        const k = rnd();
+        if (k < 0.6) { const w = 0.35 + rnd() * 0.2; g.add(bx(0.55, 0.3, w, pick(binCols), 0, y + 0.18, zz + w / 2)); zz += w + 0.06; }
+        else if (k < 0.8) { const sp = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.08, 6, 10), mat(pick(binCols))); sp.position.set(0, y + 0.27, zz + 0.2); sp.rotation.y = Math.PI / 2; g.add(sp); zz += 0.5; }
+        else { g.add(bx(0.5, 0.22, 0.4, '#2f2b45', 0, y + 0.14, zz + 0.2)); const m = glowMat(pick([PALETTE.accents.sage, PALETTE.glow]), 1.4); g.add(bx(0.03, 0.05, 0.05, m, -0.26, y + 0.16, zz + 0.3)); fx.blinkers.push({ m, phase: rnd() * 10, speed: 0.5 + rnd() }); zz += 0.48; }
       }
     }
-    g.position.set(x, 0, z);
-    scene.add(g);
+    place(g, x, z, 1.2);
   };
-  for (let z = -D / 2 + 1.6; z < D / 2 - 1.5; z += 2.4) shelfUnit(W / 2 - 0.65, z, false);
-  for (let z = -D / 4 + 2.2; z < D / 2 - 1.5; z += 2.4) shelfUnit(-W / 2 + 0.65, z, true);
+  for (let z = -D / 2 + 3.4; z < D / 2 - 2; z += 2.6) shelfUnit(W / 2 - 0.75, z);
 
-  // robot arm and crates near the front
+  // forklift
+  const fork = new THREE.Group();
+  fork.add(bx(1.2, 0.7, 1.8, yellow, 0, 0.6, 0), bx(1.0, 0.08, 1.0, black, 0, 1.85, -0.2));
+  for (const dx of [-0.45, 0.45]) fork.add(bx(0.06, 1.0, 0.06, black, dx, 1.35, -0.2), bx(0.06, 1.0, 0.06, black, dx, 1.35, 0.4));
+  fork.add(bx(0.1, 2.2, 0.1, steel, -0.35, 1.1, 0.95), bx(0.1, 2.2, 0.1, steel, 0.35, 1.1, 0.95));
+  fork.add(bx(0.12, 0.06, 0.9, steel, -0.25, 0.15, 1.4), bx(0.12, 0.06, 0.9, steel, 0.25, 0.15, 1.4));
+  for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.2, 10), black);
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(dx, 0.25, dz);
+    fork.add(wheel);
+  }
+  fork.rotation.y = 0.7;
+  place(fork, -W / 2 + 2.4, D / 2 - 2.4, 1.7);
+
+  // robot arm
   const arm = new THREE.Group();
-  arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.3, 10), darkMetal));
+  arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.3, 10), mat('#3a3a48')));
   const seg1 = bx(0.22, 1.3, 0.22, PALETTE.accents.amber, 0, 0.8, 0); seg1.rotation.z = 0.35;
   const seg2 = bx(0.18, 1.0, 0.18, PALETTE.accents.amber, -0.55, 1.6, 0); seg2.rotation.z = 1.2;
-  const grip = bx(0.3, 0.12, 0.3, darkMetal, -1.0, 1.55, 0);
-  arm.add(seg1, seg2, grip);
-  arm.position.set(-W / 2 + 2.2, 0.15, D / 2 - 1.6);
-  scene.add(arm);
+  arm.add(seg1, seg2, bx(0.3, 0.12, 0.3, '#3a3a48', -1.0, 1.55, 0));
+  arm.position.y = 0.15;
+  place(arm, W / 2 - 3.4, D / 2 - 2.0, 1.4);
   fx.arm = arm;
-  scene.add(bx(0.9, 0.7, 0.9, PALETTE.wood, W / 2 - 2.0, 0.35, D / 2 - 1.2), bx(0.7, 0.55, 0.7, '#9a6c43', W / 2 - 2.05, 0.98, D / 2 - 1.25));
 
-  /* ---------- benches with the projects ---------- */
-  const legM = darkMetal, topM = metal;
-  rows.forEach((row, r) => {
-    const z = -D / 2 + 3.4 + r * rowGap;
-    if (row.title) { // banner above the first row of each group
-      const banner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.55),
-        new THREE.MeshBasicMaterial({ map: textTexture(row.title, { w: 320, h: 42, bg: '#2f2b45', fg: '#f5c87a', size: 24 }) }));
-      banner.position.set(0, 4.35, z - 0.9);
-      scene.add(banner, bx(0.02, 1.0, 0.02, darkMetal, -1.9, 5.0, z - 0.9), bx(0.02, 1.0, 0.02, darkMetal, 1.9, 5.0, z - 0.9));
+  // oil drums and a pallet stack as clutter
+  const drumCols = ['#3f6f86', PALETTE.accents.terracotta, '#4f5a66'];
+  [[-1.4, -D / 2 + 1.0], [-0.7, -D / 2 + 0.9], [-1.05, -D / 2 + 1.6]].forEach(([x, z], i) => {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.0, 12), mat(drumCols[i % 3], { metalness: 0.2 }));
+    d.position.set(x, 0.5, z); scene.add(d);
+  });
+  blocked.push([-1.0, -D / 2 + 1.2, 1.3]);
+  const stack = new THREE.Group();
+  for (let i = 0; i < 4; i++) { stack.add(bx(1.2, 0.14, 1.0, woodM, 0, 0.07 + i * 0.16, 0)); }
+  stack.rotation.y = 0.3;
+  place(stack, W / 2 - 4.6, D / 2 - 0.9, 1.0);
+
+  /* ---------- the projects, each on its own kind of stand ---------- */
+  const stand = (kind, e) => {
+    const g = new THREE.Group();
+    let top = 0;
+    if (kind === 'pedestal') { // featured: a concrete plinth with a glowing ring
+      g.add(bx(1.9, 0.7, 1.9, mat('#a4a49c', { roughness: 0.95 }), 0, 0.35, 0));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.04, 4, 32), glowMat(e.color || PALETTE.glow, 1.4));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
+      g.add(ring);
+      top = 0.7;
+    } else if (kind === 'pallet') {
+      for (const dz of [-0.45, 0, 0.45]) g.add(bx(1.4, 0.06, 0.28, woodM, 0, 0.18, dz));
+      for (const dx of [-0.6, 0, 0.6]) g.add(bx(0.12, 0.12, 1.2, woodDarkM, dx, 0.06, 0));
+      top = 0.21;
+    } else if (kind === 'crate') {
+      g.add(bx(1.3, 1.0, 1.3, woodM, 0, 0.5, 0));
+      for (const y of [0.15, 0.85]) g.add(bx(1.34, 0.1, 1.34, woodDarkM, 0, y, 0));
+      top = 1.0;
+    } else if (kind === 'cart') {
+      g.add(bx(1.5, 0.08, 1.0, mat('#8d96a8', { metalness: 0.3 }), 0, 0.9, 0), bx(1.5, 0.06, 1.0, mat('#8d96a8', { metalness: 0.3 }), 0, 0.35, 0));
+      for (const [dx, dz] of [[-0.68, -0.42], [0.68, -0.42], [-0.68, 0.42], [0.68, 0.42]]) {
+        g.add(bx(0.05, 0.85, 0.05, steel, dx, 0.55, dz));
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 8), black); w.rotation.z = Math.PI / 2; w.position.set(dx, 0.09, dz); g.add(w);
+      }
+      g.add(bx(0.06, 0.5, 0.06, steel, -0.72, 1.15, 0), bx(0.06, 0.06, 1.0, steel, -0.72, 1.4, 0));
+      top = 0.94;
+    } else if (kind === 'drum') {
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.1, 14), mat(pick(drumCols), { metalness: 0.2 }));
+      d.position.y = 0.55; g.add(d);
+      top = 1.1;
+    } else { // hanging from a chain
+      top = 2.4;
+      g.add(bx(0.04, H - top - 0.3, 0.04, steel, 0, (H + top) / 2 - 0.15, 0));
+      g.add(bx(1.2, 0.06, 1.2, steel, 0, top - 0.03, 0));
     }
-    // a work lamp above each row
-    scene.add(bx(0.03, 1.3, 0.03, darkMetal, 0, 5.25, z), bx(1.6, 0.12, 0.35, glowMat(PALETTE.glow, 1.6), 0, 4.55, z));
+    return { g, top };
+  };
 
-    row.list.forEach((e, c) => {
-      const x = (c - (row.list.length - 1) / 2) * 4.0;
-      // workbench with a lower shelf and a toolbox
-      scene.add(bx(3.0, 0.12, 1.6, topM, x, 1.0, z));
-      for (const dx of [-1.38, 1.38]) for (const dz of [-0.7, 0.7]) scene.add(bx(0.1, 1.0, 0.1, legM, x + dx, 0.5, z + dz));
-      scene.add(bx(2.8, 0.06, 1.4, topM, x, 0.32, z), bx(0.7, 0.35, 0.4, pick(binCols), x + 0.7, 0.53, z - 0.1));
-      // monitor showing the project's colour
-      const screenM = glowMat(e.color || PALETTE.glow, 0.9);
-      screenM.userData.baseEmissive = 0.9;
-      scene.add(bx(0.06, 0.35, 0.06, darkMetal, x - 1.0, 1.23, z - 0.45), bx(0.8, 0.52, 0.06, darkMetal, x - 1.0, 1.6, z - 0.5));
-      scene.add(bx(0.7, 0.42, 0.02, screenM, x - 1.0, 1.6, z - 0.46));
-      // turntable with the project model
-      const table = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.1, 18), darkMetal);
-      table.position.set(x + 0.35, 1.11, z);
-      scene.add(table);
-      const m = makeModel(e.shape || 'hut', e.color);
-      const s = (e.featured ? 1.45 : 1.25) / m.size;
-      m.group.scale.setScalar(s);
-      m.group.position.set(x + 0.35, 1.16, z);
-      scene.add(m.group);
-      fx.spinners.push(m.group);
-      // name plate on the front edge
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.26),
-        new THREE.MeshBasicMaterial({ map: textTexture(e.short, { w: 256, h: 42, bg: '#2f2b45', fg: e.color || '#f5c87a', size: 22 }) }));
-      plate.position.set(x, 0.9, z + 0.81);
-      scene.add(plate);
-      const h = Math.min(m.height * s, 3.2);
-      makeItem(scene, items, pickables, e, m.group, [...m.mats, screenM], new V3(x + 0.35, 1.16 + h + 0.35, z), new V3(x + 0.35, 1.16 + h * 0.5, z), [2.8, h + 0.6, 1.6]);
-    });
+  const ordered = [...entries];
+  let ki = Math.floor(rnd() * STANDS.length);
+  ordered.forEach((e) => {
+    const kind = e.featured ? 'pedestal' : STANDS[ki++ % STANDS.length];
+    const need = kind === 'pedestal' ? 2.6 : 2.2;
+    // find a free, irregular spot on the floor
+    let x = 0, z = 0;
+    for (let tries = 0; tries < 400; tries++) {
+      x = (rnd() - 0.5) * (W - 6.4) - 0.6;
+      z = -D / 2 + 2.6 + rnd() * (D - 5.2);
+      if (blocked.every(([bx2, bz, r]) => Math.hypot(bx2 - x, bz - z) > r + need)) break;
+    }
+    const { g, top } = stand(kind, e);
+    g.rotation.y = (rnd() - 0.5) * 1.1;
+    place(g, x, z, need);
+
+    const m = makeModel(e.shape || 'hut', e.color);
+    const s = (e.featured ? 1.75 : 1.3) / m.size;
+    m.group.scale.setScalar(s);
+    m.group.position.set(x, top + 0.02, z);
+    m.group.rotation.y = g.rotation.y;
+    scene.add(m.group);
+    if (kind === 'pedestal') fx.spinners.push(m.group);
+    if (kind === 'hanging') fx.swingers.push({ obj: g, model: m.group, phase: rnd() * 6 });
+
+    // stencilled name sign on a little post, turned toward the visitor
+    const sign = new THREE.Group();
+    sign.add(bx(0.05, 0.9, 0.05, steel, 0, 0.45, 0));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.3),
+      new THREE.MeshBasicMaterial({ map: textTexture(e.short, { w: 256, h: 48, bg: '#e6b43c', fg: '#2a2a30', size: 24 }) }));
+    plate.position.y = 0.95;
+    sign.add(plate);
+    sign.position.set(x + 1.0, 0, z + 0.95);
+    sign.rotation.y = (rnd() - 0.5) * 0.5;
+    scene.add(sign);
+
+    const h = Math.min(m.height * s, 3.4);
+    makeItem(scene, items, pickables, e, m.group, m.mats, new V3(x, top + h + 0.4, z), new V3(x, top + h * 0.5, z), [2.2, h + 0.6, 2.2]);
   });
   if (!entries.length) comingSoon(scene, 0);
-  return { W, D, view: { pos: new V3(0, 4.6, D / 2 + 6.5), target: new V3(0, 1.5, -D * 0.1) } };
+  return { W, D, view: { pos: new V3(-1.5, 5.4, D / 2 + 7.5), target: new V3(0, 1.4, -D * 0.08) } };
 }
 
 function observatory(scene, entries, items, pickables) {
@@ -419,7 +532,7 @@ export function createRoom(section, domElement) {
   const scene = new THREE.Scene();
   const items = {}, pickables = [];
   const entries = sortEntries(section.entries);
-  const fx = { spinners: [], blinkers: [], arm: null }; // little animations (turntables, lights, robot arm)
+  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null }; // little animations (turntables, lights, robot arm)
   const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables, fx);
   if (innerWidth < 640) { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; } // narrow screens see less sideways
 
@@ -445,6 +558,11 @@ export function createRoom(section, domElement) {
       for (const g of fx.spinners) g.rotation.y += dt * 0.35;
       for (const b of fx.blinkers) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > 0.2 ? 1.6 : 0.15;
       if (fx.arm) fx.arm.rotation.y = Math.sin(t * 0.4) * 0.8;
+      if (fx.hook) fx.hook.rotation.z = Math.sin(t * 0.9) * 0.15;
+      for (const s of fx.swingers) {
+        s.base ??= s.model.rotation.y;
+        s.model.rotation.y = s.base + Math.sin(t * 0.5 + s.phase) * 0.35;
+      }
       for (const id in items) {
         const it = items[id];
         if (section.room === 'lamphall') it.group.rotation.z = Math.sin(t * 1.3 + it.anchor.x) * 0.05;

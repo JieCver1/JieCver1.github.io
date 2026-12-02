@@ -181,7 +181,7 @@ async function goSection(secId) {
   if (sec.view === 'sky') {
     const v = skyView();
     await flyTo(v.pos, v.target, 1.8);
-    if (!sec.entries.length) ui.hint('✨ Events — coming soon: one star for every hackathon, conference and talk.');
+    if (!sec.entries.length) ui.hint('🌠 Events — coming soon: one star for every hackathon, conference and talk.');
     return;
   }
   if (sec.view === 'moonlet') { const v = moonletView(); return flyTo(v.pos, v.target, 1.8, moonlet.center); }

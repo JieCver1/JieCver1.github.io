@@ -10,7 +10,7 @@ export const COMMUNITY = [
     short: 'Everlight',
     title: 'Everlight · Discord Community',
     meta: 'Mutual Aid · Co-Building',
-    icon: '🏮',
+    icon: '✨',
     color: '#f5c87a',
     desc: [
       'A shared beacon in the dark—a community built around helping each other learn, build, and keep going.',

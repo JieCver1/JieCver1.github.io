@@ -27,13 +27,13 @@ The **☰ List** button shows everything as a plain list.
 - 🪑 a small chair facing the sunrise, for watching sunsets
 - 🐑 a sheep next to its box with air holes
 - 🏮 sky lanterns floating up like wishes
-- 🛠️ 🔭 📚 🏮 ✨ one landmark for each part of the portfolio (see below), joined to the rose by stone paths
+- 🛠️ 🔭 📚 🏮 🌠 one landmark for each part of the portfolio (see below), joined to the rose by stone paths
 
 **In orbit and in the sky**
 - ⭐ stars that pulse as if laughing, crystals, potions, rune rings and spell books
 - 🪨 two small asteroids: one with a lamp post, one with a king's throne
 - ✈️ the aviator's red biplane looping around the planet (and a second one parked by the workshop)
-- 🏮 the Everlight moonlet, a small companion moon with a lighthouse
+- ✨ the Everlight moonlet, a quiet grey-blue companion moon with a lighthouse and glowing buoys
 - 🌙 a cratered moon with a little flag, a sparkling dust ring, shooting stars, and a warm dusk nebula with a distant sunrise
 
 **Atmosphere**
@@ -56,8 +56,8 @@ each interior holds that section's items, and clicking an item opens its story.
 | 🔭 **Research** | the observatory dome | each research topic is a glowing star chart on the wall | *Is it research I'm doing?* |
 | 📚 **Notes** | the geographer's library | each notes collection is a glowing book on the shelves | *Is it knowledge I collected?* |
 | 🏮 **Experience** | the lamplighter's hall | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
-| ✨ **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
-| 🏮 **Everlight** | a moonlet orbiting B-612, with a lighthouse | the community | *Is it about people I bring together?* |
+| 🌠 **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
+| ✨ **Everlight** | a moonlet orbiting B-612, with a lighthouse | the community | *Is it about people I bring together?* |
 
 **How it grows:** B-612 itself never fills up. New items go *inside* the landmarks, and each room gets deeper or
 wider as it needs more tables, shelves or lanterns. Every landmark is always visible; a section with nothing yet shows

@@ -9,7 +9,7 @@ import { makeAtmosphere, makeRingLine } from './palette.js';
    ===================================================================== */
 export const MINI_MAP_K = 0.9;
 
-export function createMiniPlanet({ id, radius, seed = 0, delay = 3.4, ring = false }) {
+export function createMiniPlanet({ id, radius, seed = 0, delay = 3.4, ring = false, terrain = biome, atmosphere, ringColor }) {
   const group = new THREE.Group();
 
   const geo = new THREE.IcosahedronGeometry(radius, Math.max(3, Math.round(radius * 0.8)));
@@ -19,7 +19,7 @@ export function createMiniPlanet({ id, radius, seed = 0, delay = 3.4, ring = fal
   for (let i = 0; i < p.count; i += 3) {
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2);
     const n = a.add(b).add(d).normalize();
-    c.set(biome(n, seed).hex);
+    c.set(terrain(n, seed).hex);
     for (let k = 0; k < 3; k++) cols.set([c.r, c.g, c.b], (i + k) * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -29,20 +29,20 @@ export function createMiniPlanet({ id, radius, seed = 0, delay = 3.4, ring = fal
   group.add(mesh);
   buildIn(mesh, delay, { dur: 1.2, drop: 0 });
 
-  const atmo = makeAtmosphere(radius * 1.1);
+  const atmo = makeAtmosphere(radius * 1.1, 0.4, atmosphere);
   group.add(atmo);
   buildIn(atmo, delay + 0.3, { dur: 1.2, drop: 0 });
 
   let rings = null;
   if (ring) {
     rings = new THREE.Group();
-    rings.add(makeRingLine(radius * 1.6, 0.35, 0.05), makeRingLine(radius * 1.8, 0.18, 0.04));
+    rings.add(makeRingLine(radius * 1.6, 0.35, 0.05, ringColor), makeRingLine(radius * 1.8, 0.18, 0.04, ringColor));
     rings.rotation.set(0.5, 0, 0.2);
     group.add(rings);
     buildIn(rings, delay + 0.5, { dur: 1.2, drop: 0 });
   }
 
-  return { id, group, mesh, radius, mapK: MINI_MAP_K, seed, rings };
+  return { id, group, mesh, radius, mapK: MINI_MAP_K, seed, rings, terrain };
 }
 
 // Scatter the same low-poly trees and rocks B-612 uses, avoiding occupied spots.
@@ -55,7 +55,7 @@ export function decoratePlanet(ctx, occupied, { delay = 4 } = {}) {
   while (placed < target && tries < target * 40) {
     tries++;
     const n = randomDir();
-    const b = biome(n, ctx.seed);
+    const b = (ctx.terrain || biome)(n, ctx.seed);
     if (b.kind === 'water') continue;
     const pt = n.clone().multiplyScalar(ctx.radius);
     if (occupied.some(([q, r]) => q.distanceTo(pt) < r + 0.6)) continue;

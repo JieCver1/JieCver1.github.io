@@ -43,8 +43,8 @@ export const PALETTE = {
 export const ACCENT_LIST = Object.values(PALETTE.accents);
 
 // The soft warm atmosphere every planet shares
-export function makeAtmosphere(radius, strength = 0.4) {
-  const [r, g, b] = PALETTE.atmosphere;
+export function makeAtmosphere(radius, strength = 0.4, color = PALETTE.atmosphere) {
+  const [r, g, b] = color;
   return new THREE.Mesh(
     new THREE.SphereGeometry(radius, 48, 32),
     new THREE.ShaderMaterial({
@@ -57,10 +57,10 @@ export function makeAtmosphere(radius, strength = 0.4) {
 }
 
 // The thin glowing ring style used by every orbit line
-export function makeRingLine(radius, opacity = 0.35, tube = 0.07) {
+export function makeRingLine(radius, opacity = 0.35, tube = 0.07, color = PALETTE.ring) {
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(radius, tube, 4, Math.max(64, Math.round(radius * 10))),
-    new THREE.MeshBasicMaterial({ color: PALETTE.ring, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   ring.rotation.x = Math.PI / 2;
   return ring;

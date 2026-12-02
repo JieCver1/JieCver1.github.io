@@ -28,9 +28,9 @@ export const CATEGORIES = [
     color: '#8cc7a6', landmark: { shape: 'library', pos: [-7.5, 4.5] }, entries: NOTES.filter((e) => e.kind !== 'research') },
   { id: 'experience', view: 'room', room: 'lamphall', name: "The lamplighter's hall", nav: 'Experience', icon: '🏮',
     color: '#f2c46d', landmark: { shape: 'lamphouse', pos: [-7, -4.5] }, entries: EXPERIENCE },
-  { id: 'events', view: 'sky', name: 'The stargazing hill', nav: 'Events', icon: '✨',
+  { id: 'events', view: 'sky', name: 'The stargazing hill', nav: 'Events', icon: '🌠',
     color: '#e8a87c', landmark: { shape: 'hill', pos: [7.5, 4.5] }, entries: EVENTS },
-  { id: 'community', view: 'moonlet', name: 'Everlight', nav: 'Everlight', icon: '🏮', entries: COMMUNITY }
+  { id: 'community', view: 'moonlet', name: 'Everlight', nav: 'Everlight', icon: '✨', entries: COMMUNITY }
 ];
 
 // which section an entry belongs to
