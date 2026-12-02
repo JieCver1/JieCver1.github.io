@@ -6,7 +6,7 @@ import { createBuildings } from './buildings.js';
 
 /* =====================================================================
    Everlight: a floating lighthouse rock that drifts on a close orbit
-   around B-612. A slow light beam sweeps the dark, and a constellation
+   around J-320. A slow light beam sweeps the dark, and a constellation
    of fireflies drifts around it — many small lights, one community.
    ===================================================================== */
 export const MOONLET_ORBIT = 34;

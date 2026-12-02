@@ -3,7 +3,7 @@ import { makeBiplane } from './biplane.js';
 import { buildIn } from './utils.js';
 
 /* =====================================================================
-   One landmark per section on B-612 (workshop, observatory, library,
+   One landmark per section on J-320 (workshop, observatory, library,
    lamplighter's hall, stargazing hill). Clicking a landmark opens its section.
    ===================================================================== */
 export function landmarkEntries(sections) {

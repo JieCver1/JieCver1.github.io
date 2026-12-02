@@ -1,7 +1,7 @@
 /* =====================================================================
-   B-612 (HOME) — who I am. Keep this small: About, and later CV / contact.
+   J-320 (HOME) — who I am. Keep this small: About, and later CV / contact.
    Rule of thumb: "Is it about me rather than something I did?" → here.
-   B-612 entries are placed by hand with pos: [x, z] (0,0 = the north pole).
+   J-320 entries are placed by hand with pos: [x, z] (0,0 = the north pole).
    ===================================================================== */
 export const HOME = [
   {

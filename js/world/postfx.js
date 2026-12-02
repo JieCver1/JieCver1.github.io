@@ -30,5 +30,5 @@ export function createPostFX(renderer, scene, camera) {
   const syncDither = () => renderer.getDrawingBufferSize(ditherPass.uniforms.uRes.value);
   syncDither();
 
-  return { composer, syncDither, renderPass };
+  return { composer, syncDither, renderPass, ditherPass };
 }

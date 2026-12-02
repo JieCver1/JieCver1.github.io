@@ -46,7 +46,18 @@ controls.autoRotate = true;
 controls.autoRotateSpeed = 0.35;
 controls.target.copy(HOME_TARGET);
 
-const { composer, syncDither, renderPass } = createPostFX(renderer, scene, camera);
+const { composer, syncDither, renderPass, ditherPass } = createPostFX(renderer, scene, camera);
+// The book of notes is read at full, crisp resolution with no retro dither; everywhere else is pixel art.
+function setCrisp(crisp) {
+  const ratio = crisp ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL;
+  renderer.setPixelRatio(ratio);
+  composer.setPixelRatio(ratio); // the composer keeps its own ratio: without this it stays at half resolution
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  ditherPass.enabled = !crisp;
+  renderer.domElement.style.imageRendering = crisp ? 'auto' : '';
+  syncDither();
+}
 
 // ---------- lights ----------
 scene.add(new THREE.HemisphereLight(0xffe8cc, 0x34465e, 0.9));
@@ -61,7 +72,7 @@ const rim = new THREE.DirectionalLight(0xffc48a, 1.0);
 rim.position.set(12, 6, -40);
 scene.add(rim);
 
-// ---------- B-612: the rose, the landmarks and the story ----------
+// ---------- J-320: the rose, the landmarks and the story ----------
 const { nebula, stars, shooting, spawnShootingStar, orbitItems, orbits, plane, dustRing, moon, clouds } = createSpace(scene);
 
 const world = new THREE.Group();
@@ -72,7 +83,7 @@ const lms = createLandmarks(homeCtx, sections, { startTime: 2.2 });
 const { planet, story, lanterns, resetLantern } =
   createPlanetAndProps(world, [...byId.home.entries, ...lms.entries], { ...home.objs, ...lms.objs });
 
-// Everlight's moonlet, and the event constellation in the sky above B-612
+// Everlight's moonlet, and the event constellation in the sky above J-320
 const moonlet = createMoonlet(scene, byId.community, { startTime: 3.4 });
 const skyGroup = new THREE.Group();
 skyGroup.position.set(0, 27, -4);
@@ -148,12 +159,8 @@ async function enterRoom(secId) {
   room.controls.target.copy(room.view.target);
   room.onEnter?.();
 
-  // Crisp native/retina resolution when reading inside the Grimoire
-  const isBook = secId === 'notes';
-  renderer.setPixelRatio(isBook ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL);
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
-  syncDither();
+  // Crisp native/retina resolution when reading inside the book of notes
+  setCrisp(secId === 'notes');
 
   ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
   for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
@@ -172,10 +179,7 @@ async function swapToOutside() {
   renderPass.scene = scene;
   renderPass.camera = camera;
 
-  renderer.setPixelRatio(1 / PIXEL);
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
-  syncDither();
+  setCrisp(false);
 
   ui.setInside(false);
   const lm = lms.objs[`lm-${secId}`];
@@ -574,9 +578,5 @@ addEventListener('resize', () => {
     cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
   }
-  const isBook = view.mode === 'inside' && view.room?.secId === 'notes';
-  renderer.setPixelRatio(isBook ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL);
-  renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
-  syncDither();
+  setCrisp(view.mode === 'inside' && view.room?.secId === 'notes');
 });

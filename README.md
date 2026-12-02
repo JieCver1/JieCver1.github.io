@@ -1,4 +1,4 @@
-# 🌹 Asteroid B-612 — Jie Chen's portfolio universe
+# 🌹 Asteroid J-320 — Jie Chen's portfolio universe
 
 **Live:** https://jiecver1.github.io
 
@@ -17,7 +17,7 @@ The **☰ List** button shows everything as a plain list.
 
 ## ✨ What you'll find in the universe
 
-**On B-612 (home)**
+**On J-320 (home)**
 - 🌹 the rose under its glass dome: click it to read *About me*
 - a little traveller sitting beside the rose
 - 🦊 a fox trotting around the planet
@@ -46,7 +46,7 @@ The **☰ List** button shows everything as a plain list.
 
 ## 🗺️ How the portfolio is organised
 
-B-612 is home. Every part of the portfolio is a landmark on it (or close to it). Click a landmark to step **inside**:
+J-320 is home. Every part of the portfolio is a landmark on it (or close to it). Click a landmark to step **inside**:
 each interior holds that section's items, and clicking an item opens its story.
 
 | Section | Landmark | Inside | Rule of thumb |
@@ -56,10 +56,10 @@ each interior holds that section's items, and clicking an item opens its story.
 | 🔭 **Research** | the observatory dome | each research topic is a glowing star chart on the wall | *Is it research I'm doing?* |
 | 📖 **Notes** | a giant magic book of cards (inspired by *Cardcaptor Sakura*) | the book opens by itself and each notes collection rises out as a glowing card | *Is it knowledge I collected?* |
 | 🏮 **Experience** | the lamplighter's hall | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
-| 🌠 **Events** | the stargazing hill | look up: each event is a star in a constellation above B-612 | *Did it happen on a date?* |
-| ✨ **Everlight** | a floating lighthouse rock orbiting B-612, surrounded by fireflies | the community | *Is it about people I bring together?* |
+| 🌠 **Events** | the stargazing hill | look up: each event is a star in a constellation above J-320 | *Did it happen on a date?* |
+| ✨ **Everlight** | a floating lighthouse rock orbiting J-320, surrounded by fireflies | the community | *Is it about people I bring together?* |
 
-**How it grows:** B-612 itself never fills up. New items go *inside* the landmarks, and each room gets deeper or
+**How it grows:** J-320 itself never fills up. New items go *inside* the landmarks, and each room gets deeper or
 wider as it needs more tables, shelves or lanterns. Every landmark is always visible; a section with nothing yet shows
 a "soon" tag and a *Coming soon* sign inside. The **☰ List** view shows everything, whatever the size.
 
@@ -74,7 +74,7 @@ img/                      cover images for project panels
 js/
   main.js                 scene, cameras, going inside/outside, clicking, render loop
   data/                   ← all the content lives here
-    categories.js         the map of B-612: each section, its landmark and its interior
+    categories.js         the map of J-320: each section, its landmark and its interior
     home.js               About me (the rose)
     projects.js           the workshop
     notes.js              the observatory (kind: 'research') and the card book (everything else)
@@ -83,8 +83,8 @@ js/
     community.js          Everlight
   world/
     palette.js            the single shared colour palette
-    planet.js             B-612 terrain, stone paths and the story props
-    landmarks.js          the section landmarks on B-612
+    planet.js             J-320 terrain, stone paths and the story props
+    landmarks.js          the section landmarks on J-320
     rooms.js              the interiors: workshop, observatory, card book, lamp hall
     buildings.js          building models (also used for the workshop miniatures)
     moonlet.js            Everlight's floating rock, fireflies and orbit
@@ -127,7 +127,7 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 
 ## 🚧 Status: what's still in progress
 
-- [x] B-612 home planet with the story props, orbits, music and pixel-art look
+- [x] J-320 home planet with the story props, orbits, music and pixel-art look
 - [x] Landmarks for every section, with interiors you can step into
 - [x] Workshop with my projects, observatory with my thesis research, card book with my interview-prep notes
 - [x] Everlight moonlet in the shared palette
@@ -136,7 +136,7 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 - [ ] **Academic notes:** add my course note collections to the card book (one card each)
 - [ ] **Events:** add the hackathons, conferences and talks I took part in (each becomes a star above the hill)
 - [ ] **More personal projects** in the workshop
-- [ ] **Contact and CV on B-612:** LinkedIn, email and a downloadable CV
+- [ ] **Contact and CV on J-320:** LinkedIn, email and a downloadable CV
 - [ ] **Everlight:** replace the placeholder Discord invite link
 - [ ] Screenshots and project images for more panels
 
@@ -148,7 +148,7 @@ You're welcome to use this project as the starting point for your own portfolio.
 
 **Please give credit:** say where it comes from in your repository's README or in its description, for example:
 
-> Portfolio design based on [Asteroid B-612 by Jie Chen](https://github.com/JieCver1/JieCver1.github.io).
+> Portfolio design based on [Asteroid J-320 by Jie Chen](https://github.com/JieCver1/JieCver1.github.io).
 
 Please also:
 - replace my personal content (`js/data/`), name, links and images with your own
@@ -159,6 +159,6 @@ Please also:
 ## 🙏 Credits
 - 3D rendering: [three.js](https://threejs.org) (MIT licence)
 - Fonts: [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Inter](https://fonts.google.com/specimen/Inter) (SIL Open Font Licence)
-- Inspiration: *Le Petit Prince*, Antoine de Saint-Exupéry (1943)
+- Inspiration: *Le Petit Prince*, Antoine de Saint-Exupéry (1943) — J-320 is my own asteroid, named in the spirit of the little prince's B-612
 - The card book is a homage to the magic book of cards in *Cardcaptor Sakura* (CLAMP); the book and cards here are original designs
 - Design, models and code: Jie Chen

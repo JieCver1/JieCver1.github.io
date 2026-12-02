@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /* =====================================================================
    ONE PALETTE for the whole universe.
    Every planet, building and orbit reads its colours from here, so new
-   planets automatically match B-612. Change a value here to restyle all.
+   planets automatically match J-320. Change a value here to restyle all.
    ===================================================================== */
 export const PALETTE = {
   // planet terrain ramp (by latitude + noise)

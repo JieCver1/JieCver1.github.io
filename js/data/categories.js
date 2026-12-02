@@ -6,20 +6,20 @@ import { EVENTS } from './events.js';
 import { COMMUNITY } from './community.js';
 
 /* =====================================================================
-   THE MAP OF B-612 — one entry per section.
-   Each section is a landmark on B-612 (or close to it). Clicking it shows
+   THE MAP OF J-320 — one entry per section.
+   Each section is a landmark on J-320 (or close to it). Clicking it shows
    that section's items:
 
-     view: 'rose'    → the rose at the centre of B-612 (About me)
+     view: 'rose'    → the rose at the centre of J-320 (About me)
            'room'    → go inside the landmark; `room` picks the interior
-           'sky'     → look up at the constellation above B-612 (one star per event)
-           'moonlet' → fly to the small moon that orbits B-612 (Everlight)
-     landmark: { shape, pos: [x, z] } — building model and its spot on B-612 (0,0 = north pole)
+           'sky'     → look up at the constellation above J-320 (one star per event)
+           'moonlet' → fly to the small moon that orbits J-320 (Everlight)
+     landmark: { shape, pos: [x, z] } — building model and its spot on J-320 (0,0 = north pole)
 
    Sections always show, even when empty: their interior says "coming soon".
    ===================================================================== */
 export const CATEGORIES = [
-  { id: 'home', view: 'rose', name: 'B-612', nav: 'About me', icon: '🌹', entries: HOME },
+  { id: 'home', view: 'rose', name: 'J-320', nav: 'About me', icon: '🌹', entries: HOME },
   { id: 'projects', view: 'room', room: 'workshop', name: "The aviator's workshop", nav: 'Projects', icon: '🛠️',
     color: '#86b6d6', landmark: { shape: 'hangar', pos: [7, -4.5] }, entries: PROJECTS },
   { id: 'research', view: 'room', room: 'observatory', name: 'The observatory', nav: 'Research', icon: '🔭',

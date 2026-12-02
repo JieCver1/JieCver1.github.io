@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Jie Chen — Portfolio World</title>
-<meta name="description" content="Jie Chen — projects in machine learning, recommender systems, LLM agents and software engineering at Politecnico di Milano, as an explorable 3D planet.">
+<title>Asteroid J-320 · Jie Chen</title>
+<meta name="description" content="Asteroid J-320 by Jie Chen, MSc Computer Science &amp; Engineering at Politecnico di Milano: projects in machine learning, recommender systems, LLM agents and software engineering, as a little explorable pixel-art world.">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles/main.css">
@@ -18,14 +19,14 @@
 <body>
 
 <div class="loader" id="loader"><div class="box">
-  <div class="title">Arriving at asteroid B-612</div>
+  <div class="title">Arriving at asteroid J-320</div>
   <div class="bar"><i id="bar"></i></div>
 </div></div>
 
 <header>
   <div class="brand">
-    <h1>Jie Chen</h1>
-    <p>Machine-learning systems · Politecnico di Milano (AIRLab)</p>
+    <h1>Asteroid J-320</h1>
+    <p>Jie Chen | MSc Computer Science &amp; Engineering @ PoliMi</p>
   </div>
   <div class="socials">
     <button class="pill" id="listBtn" title="Everything as a list">☰ List</button>
@@ -36,7 +37,7 @@
 
 <div class="hint" id="hint">Drag to look around · Click a building to step inside · Esc to go back</div>
 <div class="fade" id="fade" aria-hidden="true"></div>
-<button class="pill outside" id="outsideBtn" hidden>← Outside <span id="roomName"></span></button>
+<button class="back" id="outsideBtn" hidden aria-label="Back outside"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="back-label">Outside</span><span id="roomName" class="sr-only"></span></button>
 
 <aside class="listview" id="list" aria-hidden="true" aria-label="All entries">
   <div class="listhead"><h2>My little universe</h2><button class="close" id="listClose" aria-label="Close list">✕</button></div>

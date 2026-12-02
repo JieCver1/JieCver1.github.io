@@ -4,7 +4,7 @@ import { makeAtmosphere, makeRingLine } from './palette.js';
 
 /* =====================================================================
    Small category planets (Workshop, Lamplighter, Geographer, Everlight…)
-   built with the SAME palette, terrain ramp and atmosphere as B-612.
+   built with the SAME palette, terrain ramp and atmosphere as J-320.
    Only the noise seed differs, so each one has its own landscape.
    ===================================================================== */
 export const MINI_MAP_K = 0.9;
@@ -45,7 +45,7 @@ export function createMiniPlanet({ id, radius, seed = 0, delay = 3.4, ring = fal
   return { id, group, mesh, radius, mapK: MINI_MAP_K, seed, rings, terrain };
 }
 
-// Scatter the same low-poly trees and rocks B-612 uses, avoiding occupied spots.
+// Scatter the same low-poly trees and rocks J-320 uses, avoiding occupied spots.
 export function decoratePlanet(ctx, occupied, { delay = 4 } = {}) {
   const trunkM = mat('#6b4632'), rockM = mat('#857d72');
   const leaves = [mat('#4f9a5b'), mat('#3f8058'), mat('#7a9a52'), mat('#3f7f78')];

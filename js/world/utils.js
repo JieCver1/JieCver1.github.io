@@ -43,7 +43,7 @@ export function buildIn(obj, delay, { dur = 0.7, drop = 5, dir = UP } = {}) {
   return obj;
 }
 
-// B-612 described as a planet context; other planets use the same shape: { group, radius, mapK }
+// J-320 described as a planet context; other planets use the same shape: { group, radius, mapK }
 export const HOME_CTX = { id: 'home', radius: R, mapK: MAP_K, group: null };
 
 // Map flat [x, z] coordinates onto a planet's surface (azimuthal map around its north pole).

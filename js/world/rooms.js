@@ -524,6 +524,91 @@ function wrapLines(g, text, maxWidth) {
   return lines;
 }
 
+function agedParchment(g, w, h, side, seed) {
+  const r = seeded(101 + seed * 17 + (side === 'left' ? 0 : 7));
+  // base tone with a little unevenness
+  const base = g.createLinearGradient(0, 0, w, h);
+  base.addColorStop(0, '#e8cf9a'); base.addColorStop(0.5, '#efdcae'); base.addColorStop(1, '#e2c58c');
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  // large soft blotches of age
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w, y = r() * h, rad = 120 + r() * 420;
+    const blot = g.createRadialGradient(x, y, 0, x, y, rad);
+    const dark = r() < 0.6;
+    blot.addColorStop(0, dark ? `rgba(150, 105, 50, ${0.05 + r() * 0.08})` : `rgba(255, 246, 214, ${0.08 + r() * 0.1})`);
+    blot.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = blot; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // paper fibres
+  for (let i = 0; i < 1400; i++) {
+    const x = r() * w, y = r() * h, len = 6 + r() * 26, a = r() * Math.PI;
+    g.strokeStyle = `rgba(120, 85, 40, ${0.04 + r() * 0.08})`;
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+  }
+  // foxing: small brown age spots
+  for (let i = 0; i < 70; i++) {
+    const x = r() * w, y = r() * h, rad = 2 + r() * 9;
+    g.fillStyle = `rgba(130, 80, 30, ${0.12 + r() * 0.2})`;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+  }
+  // a faded potion ring stain or two
+  for (let i = 0; i < 2; i++) {
+    const x = 260 + r() * (w - 520), y = 500 + r() * (h - 1000), rad = 110 + r() * 80;
+    g.strokeStyle = `rgba(120, 72, 28, ${0.12 + r() * 0.08})`;
+    g.lineWidth = 7 + r() * 6;
+    g.beginPath(); g.arc(x, y, rad, r() * 6, r() * 6 + Math.PI * (1.4 + r() * 0.5)); g.stroke();
+  }
+  // darkened, singed edges (heavier on the outer edge, softer at the spine)
+  const edge = (x0, y0, x1, y1, strength) => {
+    const grd = g.createLinearGradient(x0, y0, x1, y1);
+    grd.addColorStop(0, `rgba(92, 52, 18, ${strength})`);
+    grd.addColorStop(1, 'rgba(92, 52, 18, 0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  };
+  const outer = 0.55, inner = 0.3;
+  edge(0, 0, 0, 170, 0.42); edge(0, h, 0, h - 170, 0.42);
+  if (side === 'left') { edge(0, 0, 210, 0, outer); edge(w, 0, w - 140, 0, inner); }
+  else { edge(w, 0, w - 210, 0, outer); edge(0, 0, 140, 0, inner); }
+
+  // deckled outline: rounded corners and a slightly torn, uneven edge instead of a sharp rectangle
+  const inset = 26, rad = 120, path = new Path2D();
+  const wob = (k) => (Math.sin(k * 0.045) * 6 + Math.sin(k * 0.13 + 2) * 4 + (r() - 0.5) * 7);
+  const pts = [];
+  const side4 = (x0, y0, x1, y1) => {
+    const len = Math.hypot(x1 - x0, y1 - y0), steps = Math.ceil(len / 18), nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, o = wob(pts.length * 18);
+      pts.push([x0 + (x1 - x0) * t + nx * o, y0 + (y1 - y0) * t + ny * o]);
+    }
+  };
+  const arc4 = (cx, cy, a0) => {
+    for (let i = 0; i <= 8; i++) { const a = a0 + (i / 8) * Math.PI / 2; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
+  };
+  const L = inset, T = inset, Rr = w - inset, B = h - inset;
+  side4(L + rad, T, Rr - rad, T); arc4(Rr - rad, T + rad, -Math.PI / 2);
+  side4(Rr, T + rad, Rr, B - rad); arc4(Rr - rad, B - rad, 0);
+  side4(Rr - rad, B, L + rad, B); arc4(L + rad, B - rad, Math.PI / 2);
+  side4(L, B - rad, L, T + rad); arc4(L + rad, T + rad, Math.PI);
+  pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+  path.closePath();
+  // a soft burnt glow just inside the edge
+  g.save();
+  g.clip(path);
+  g.shadowColor = 'rgba(80, 42, 12, 0.85)'; g.shadowBlur = 60;
+  g.lineWidth = 40; g.strokeStyle = 'rgba(110, 66, 24, 0.35)';
+  g.stroke(path);
+  g.restore();
+  // outside the torn edge: the darker paper of the pages underneath
+  g.save();
+  const outside = new Path2D();
+  outside.rect(0, 0, w, h);
+  outside.addPath(path);
+  g.fillStyle = '#7d5a34';
+  g.fill(outside, 'evenodd');
+  g.restore();
+}
+
 function editorialPageTexture(e, index, side = 'left') {
   const c = document.createElement('canvas');
   c.width = 1536;
@@ -531,40 +616,28 @@ function editorialPageTexture(e, index, side = 'left') {
   const g = c.getContext('2d');
   const w = c.width, h = c.height;
 
-  // Warm fine-grain book paper with realistic center spine shading
-  const bg = g.createLinearGradient(0, 0, w, 0);
-  if (side === 'left') {
-    bg.addColorStop(0, '#ebe5d8');
-    bg.addColorStop(0.08, '#f7f3ea');
-    bg.addColorStop(0.88, '#f7f3ea');
-    bg.addColorStop(1, '#dfd7c6');
-  } else {
-    bg.addColorStop(0, '#dfd7c6');
-    bg.addColorStop(0.12, '#f7f3ea');
-    bg.addColorStop(0.92, '#f7f3ea');
-    bg.addColorStop(1, '#ebe5d8');
-  }
-  g.fillStyle = bg;
-  g.fillRect(0, 0, w, h);
+  // Old magic-recipe parchment: warm yellowed paper, fibres, stains and darkened, singed edges
+  agedParchment(g, w, h, side, index);
 
   // Editorial margin frame (shifted below top HUD buttons)
   const padX = 128, topY = 270, botY = h - 180;
-  g.strokeStyle = 'rgba(150, 122, 76, 0.45)';
+  g.strokeStyle = 'rgba(130, 92, 48, 0.4)';
   g.lineWidth = 3;
-  g.beginPath();
+  g.lineCap = 'round';
+  g.beginPath(); // rounded corners, like a hand-inked frame
   if (side === 'left') {
     g.moveTo(padX, topY + 240);
-    g.lineTo(padX, topY);
+    g.arcTo(padX, topY, w - padX - 150, topY, 70);
     g.lineTo(w - padX - 150, topY);
     g.moveTo(padX, botY - 240);
-    g.lineTo(padX, botY);
+    g.arcTo(padX, botY, w - padX - 150, botY, 70);
     g.lineTo(w - padX - 150, botY);
   } else {
     g.moveTo(padX + 150, topY);
-    g.lineTo(w - padX, topY);
+    g.arcTo(w - padX, topY, w - padX, topY + 240, 70);
     g.lineTo(w - padX, topY + 240);
     g.moveTo(padX + 150, botY);
-    g.lineTo(w - padX, botY);
+    g.arcTo(w - padX, botY, w - padX, botY - 240, 70);
     g.lineTo(w - padX, botY - 240);
   }
   g.stroke();
@@ -584,17 +657,16 @@ function editorialPageTexture(e, index, side = 'left') {
     g.fillStyle = '#7a6343';
     g.font = 'italic 600 54px Georgia, serif';
     g.textAlign = 'center';
-    g.fillText('Codex B-612', w / 2, h / 2 - 16);
+    g.fillText('Codex J-320', w / 2, h / 2 - 16);
     g.font = '40px Georgia, serif';
     g.fillText('Notes & Study Archive', w / 2, h / 2 + 52);
   } else {
     // Vertical folio stamp badge on inner margin
     const badgeX = side === 'left' ? w - padX - 86 : padX + 86;
-    g.fillStyle = '#efe9dc';
-    g.fillRect(badgeX - 44, topY + 24, 88, 220);
-    g.strokeStyle = '#9c8258';
+    g.fillStyle = 'rgba(244, 228, 190, 0.7)';
+    g.strokeStyle = 'rgba(140, 100, 55, 0.7)';
     g.lineWidth = 2.5;
-    g.strokeRect(badgeX - 44, topY + 24, 88, 220);
+    g.beginPath(); g.roundRect(badgeX - 44, topY + 24, 88, 220, 30); g.fill(); g.stroke();
 
     g.fillStyle = '#4a3822';
     g.font = '700 38px Georgia, serif';
@@ -680,6 +752,8 @@ function editorialPageTexture(e, index, side = 'left') {
     if (footerAction) g.fillText(footerAction, w / 2, botY - 56);
   }
 
+  drawPageOrnaments(g, w, h);
+
   // Page number
   g.fillStyle = '#3d2c18';
   g.font = '700 40px Georgia, serif';
@@ -692,6 +766,144 @@ function editorialPageTexture(e, index, side = 'left') {
   tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 8;
   return tex;
+}
+
+function hdTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+// gold corner flourishes and a small fleuron, drawn on every page
+function drawPageOrnaments(g, w, h) {
+  g.save();
+  g.strokeStyle = 'rgba(176, 138, 74, 0.75)';
+  g.lineWidth = 4;
+  const corner = (x, y, sx, sy) => {
+    g.beginPath();
+    g.moveTo(x, y + sy * 150);
+    g.quadraticCurveTo(x, y, x + sx * 150, y);
+    g.moveTo(x + sx * 22, y + sy * 100);
+    g.quadraticCurveTo(x + sx * 22, y + sy * 22, x + sx * 100, y + sy * 22);
+    g.stroke();
+    g.beginPath(); g.arc(x + sx * 34, y + sy * 34, 9, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(176, 138, 74, 0.8)'; g.fill();
+  };
+  corner(110, 110, 1, 1); corner(w - 110, 110, -1, 1); corner(110, h - 110, 1, -1); corner(w - 110, h - 110, -1, -1);
+  g.restore();
+}
+
+/* ---------- line-art symbols for the magic circle (drawn around 0,0, about 110px tall) ---------- */
+function drawCrystalBall(g) {
+  g.beginPath(); g.arc(0, -10, 34, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(-10, -22, 9, Math.PI, Math.PI * 1.6); g.stroke();            // shine
+  g.beginPath(); g.moveTo(-26, 28); g.lineTo(26, 28); g.lineTo(18, 44); g.lineTo(-18, 44); g.closePath(); g.stroke();
+}
+function drawPotion(g) {
+  g.beginPath();
+  g.moveTo(-9, -46); g.lineTo(9, -46); g.lineTo(9, -20);
+  g.quadraticCurveTo(38, -8, 34, 18); g.quadraticCurveTo(28, 46, 0, 46);
+  g.quadraticCurveTo(-28, 46, -34, 18); g.quadraticCurveTo(-38, -8, -9, -20); g.closePath(); g.stroke();
+  g.beginPath(); g.moveTo(-28, 10); g.quadraticCurveTo(0, 0, 28, 10); g.stroke();  // liquid line
+  g.beginPath(); g.moveTo(-13, -52); g.lineTo(13, -52); g.stroke();                // cork
+  for (const [bx, by, br] of [[-8, 26, 4], [8, 18, 3], [2, 32, 2.5]]) { g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.stroke(); }
+}
+function drawKey(g) {
+  g.beginPath(); g.arc(0, -30, 18, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(0, -30, 7, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(0, -12); g.lineTo(0, 46); g.stroke();
+  g.beginPath(); g.moveTo(0, 30); g.lineTo(16, 30); g.moveTo(0, 42); g.lineTo(12, 42); g.stroke();
+}
+function drawStar(g) {
+  g.beginPath();
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 18 : 46;
+    i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.stroke();
+}
+function drawWand(g) {
+  g.beginPath(); g.moveTo(-34, 40); g.lineTo(18, -12); g.stroke();
+  g.lineWidth = 9; g.beginPath(); g.moveTo(-34, 40); g.lineTo(-22, 28); g.stroke(); g.lineWidth = 5;  // grip
+  g.beginPath();                                                                                   // sparkle at the tip
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; g.moveTo(28, -22); g.lineTo(28 + Math.cos(a) * 18, -22 + Math.sin(a) * 18); }
+  g.stroke();
+}
+function drawScroll(g) {
+  g.beginPath(); g.moveTo(-26, -34); g.lineTo(26, -34); g.lineTo(26, 34); g.lineTo(-26, 34); g.stroke();
+  g.beginPath(); g.ellipse(-26, -34, 8, 12, 0, Math.PI * 0.5, Math.PI * 2.5); g.stroke();
+  g.beginPath(); g.ellipse(26, 34, 8, 12, 0, 0, Math.PI * 2); g.stroke();
+  for (const y of [-16, -4, 8, 20]) { g.beginPath(); g.moveTo(-14, y); g.lineTo(14, y); g.stroke(); }
+}
+function drawGem(g) {
+  g.beginPath(); g.moveTo(-36, -14); g.lineTo(-20, -36); g.lineTo(20, -36); g.lineTo(36, -14); g.lineTo(0, 42); g.closePath(); g.stroke();
+  g.beginPath(); g.moveTo(-36, -14); g.lineTo(36, -14); g.moveTo(-12, -14); g.lineTo(0, 42); g.lineTo(12, -14);
+  g.moveTo(-20, -36); g.lineTo(-12, -14); g.moveTo(20, -36); g.lineTo(12, -14); g.stroke();
+}
+function drawMoon(g) {
+  g.beginPath(); g.arc(0, 0, 40, Math.PI * 0.32, Math.PI * 1.68); g.quadraticCurveTo(-34, 0, 16, 37); g.stroke();
+  for (const [sx, sy] of [[26, -18], [34, 8]]) { g.beginPath(); g.moveTo(sx - 7, sy); g.lineTo(sx + 7, sy); g.moveTo(sx, sy - 7); g.lineTo(sx, sy + 7); g.stroke(); }
+}
+
+function deskTexture() {
+  return hdTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#2b1d14'; g.fillRect(0, 0, w, h);
+    const r = seeded(21);
+    for (let i = 0; i < 220; i++) { // wood grain
+      const y = r() * h, len = 200 + r() * 600, x = r() * w;
+      g.strokeStyle = `rgba(${70 + r() * 40}, ${44 + r() * 24}, ${28 + r() * 14}, ${0.25 + r() * 0.35})`;
+      g.lineWidth = 1 + r() * 3;
+      g.beginPath(); g.moveTo(x, y);
+      g.bezierCurveTo(x + len * 0.3, y + (r() - 0.5) * 14, x + len * 0.7, y + (r() - 0.5) * 14, x + len, y + (r() - 0.5) * 10);
+      g.stroke();
+    }
+    for (let x = 0; x < w; x += 256) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, 0, 3, h); } // plank seams
+  });
+}
+
+function softShadowTexture() {
+  return hdTex(256, 256, (g, w, h) => {
+    const grd = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+    grd.addColorStop(0, 'rgba(0,0,0,0.6)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  });
+}
+
+function coverTextureHD() {
+  return hdTex(1024, 1352, (g, w, h) => {
+    const bg = g.createRadialGradient(w / 2, h / 2, 80, w / 2, h / 2, w * 0.8);
+    bg.addColorStop(0, '#8e2c40'); bg.addColorStop(1, '#4e1624');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = BOOK_GOLD;
+    g.lineWidth = 10; g.strokeRect(50, 50, w - 100, h - 100);
+    g.lineWidth = 3; g.strokeRect(78, 78, w - 156, h - 156);
+    // sun emblem with long and short rays
+    const cx = w / 2, cy = h / 2 - 90;
+    g.fillStyle = BOOK_GOLD;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, r1 = 150, r2 = i % 2 ? 205 : 250;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a - 0.05) * r1, cy + Math.sin(a - 0.05) * r1);
+      g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      g.lineTo(cx + Math.cos(a + 0.05) * r1, cy + Math.sin(a + 0.05) * r1);
+      g.fill();
+    }
+    g.beginPath(); g.arc(cx, cy, 130, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#4e1624'; g.lineWidth = 6;
+    g.beginPath(); g.arc(cx, cy, 100, 0, Math.PI * 2); g.stroke();
+    // crescent moon below
+    g.fillStyle = BOOK_GOLD;
+    g.beginPath(); g.arc(cx, h - 260, 70, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a1a2a';
+    g.beginPath(); g.arc(cx + 34, h - 280, 64, 0, Math.PI * 2); g.fill();
+    g.fillStyle = BOOK_GOLD;
+    g.font = 'italic 600 64px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('Notes & Study Archive', cx, h - 120);
+  });
 }
 
 function coverTexture() {
@@ -708,19 +920,29 @@ function coverTexture() {
 }
 
 function cardbook(scene, entries, items, pickables, fx) {
-  scene.background = new THREE.Color('#14110e');
+  scene.background = new THREE.Color('#120d0a');
   const W = 16, D = 12;
 
-  scene.add(new THREE.HemisphereLight(0xfff8eb, 0x3b3127, 1.35));
-  const topLight = new THREE.DirectionalLight(0xfff4e0, 0.85);
-  topLight.position.set(0, 12, 1);
+  // warm reading light: soft fill and a key light from above
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x2a1f18, 1.25));
+  const topLight = new THREE.DirectionalLight(0xfff4e6, 1.15);
+  topLight.position.set(-3, 12, 4);
   scene.add(topLight);
+
+  // a dark wooden desk under the book, with a soft shadow beneath it
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshStandardMaterial({ map: deskTexture(), roughness: 0.75 }));
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.06;
+  scene.add(desk);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 10.5),
+    new THREE.MeshBasicMaterial({ map: softShadowTexture(), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.04;
+  scene.add(shadow);
 
   // Completely flat open book (rotation.x = 0) sized to cover the viewport
   const PW = 6.2, PD = 8.2;
   const coverM = mat('#4e3322', { roughness: 0.7 });
   const goldM = mat(BOOK_GOLD, { metalness: 0.25, roughness: 0.4 });
-  const edgeM = mat('#e3ddd0');
+  const edgeM = mat('#8f6c42', { roughness: 0.85 }); // old, darkened page edges
   const blankPageM = new THREE.MeshStandardMaterial({ color: PARCHMENT, roughness: 0.92 });
   const pageStackMats = [edgeM, edgeM, blankPageM, edgeM, edgeM, edgeM];
 
@@ -753,7 +975,7 @@ function cardbook(scene, entries, items, pickables, fx) {
   leftPages.position.set(-PW / 2 - 0.04, -0.21, 0);
   const leftCover = new THREE.Mesh(
     new THREE.BoxGeometry(PW + 0.22, 0.1, PD + 0.26),
-    [coverM, coverM, coverM, new THREE.MeshStandardMaterial({ map: coverTexture(), roughness: 0.7 }), coverM, coverM]
+    [coverM, coverM, coverM, new THREE.MeshStandardMaterial({ map: coverTextureHD(), roughness: 0.55 }), coverM, coverM]
   );
   leftCover.position.set(-PW / 2 - 0.08, -0.46, 0);
   leftHalf.add(leftPages, leftCover);
@@ -806,6 +1028,82 @@ function cardbook(scene, entries, items, pickables, fx) {
     };
   });
 
+  // a silk ribbon bookmark lying across the right page and over its edge
+  const ribbonM = mat('#8e2c40', { roughness: 0.5 });
+  book.add(bx(0.22, 0.02, PD * 0.55, ribbonM, 0.55, 0.5, PD * 0.2), bx(0.22, 0.02, 1.1, ribbonM, 0.6, 0.12, PD / 2 + 0.45));
+
+  // a big magic circle drawn on the desk around the book, with symbols of magic items on its ring
+  const circleTex = hdTex(2048, 2048, (g, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    g.strokeStyle = 'rgba(232, 196, 120, 0.95)';
+    g.fillStyle = 'rgba(232, 196, 120, 0.95)';
+    g.shadowColor = 'rgba(255, 210, 120, 0.9)'; g.shadowBlur = 18;
+    for (const [rad, lw] of [[980, 8], [940, 3], [800, 5], [770, 2], [560, 3]]) {
+      g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
+    }
+    // an eight-pointed star woven between the rings
+    g.lineWidth = 3;
+    for (const off of [0, Math.PI / 8]) {
+      g.beginPath();
+      for (let i = 0; i <= 8; i++) {
+        const a = off + (i * 3 / 8) * Math.PI * 2;
+        const x = cx + Math.cos(a) * 770, y = cy + Math.sin(a) * 770;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    // small rune ticks around the outer band
+    const r = seeded(77);
+    for (let i = 0; i < 96; i++) {
+      const a = (i / 96) * Math.PI * 2, rr = 860 + r() * 30;
+      g.save(); g.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); g.rotate(a + Math.PI / 2);
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-10, -14); g.lineTo(0, 14); g.lineTo(10, -14);
+      if (r() < 0.5) { g.moveTo(-12, 0); g.lineTo(12, 0); }
+      g.stroke(); g.restore();
+    }
+    // the magic items, drawn as gold line symbols in little medallions around the ring
+    const symbols = [drawCrystalBall, drawPotion, drawKey, drawStar, drawWand, drawScroll, drawGem, drawMoon];
+    symbols.forEach((draw, i) => {
+      const a = (i / symbols.length) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * 880, y = cy + Math.sin(a) * 880;
+      g.shadowBlur = 0;
+      g.fillStyle = 'rgba(30, 18, 10, 0.85)';
+      g.beginPath(); g.arc(x, y, 84, 0, Math.PI * 2); g.fill();
+      g.shadowBlur = 14;
+      g.lineWidth = 5; g.strokeStyle = 'rgba(232, 196, 120, 0.95)';
+      g.beginPath(); g.arc(x, y, 84, 0, Math.PI * 2); g.stroke();
+      g.save(); g.translate(x, y);
+      g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+      draw(g);
+      g.restore();
+    });
+  });
+  const magicCircle = new THREE.Mesh(new THREE.PlaneGeometry(21, 21),
+    new THREE.MeshBasicMaterial({ map: circleTex, transparent: true, depthWrite: false }));
+  magicCircle.rotation.x = -Math.PI / 2; magicCircle.position.y = -0.03;
+  scene.add(magicCircle);
+  fx.rings.push(magicCircle); // turns slowly
+
+  // an inkwell and a quill on the right
+  const ink = new THREE.Group();
+  ink.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.6, 16), mat('#1c2430', { metalness: 0.3, roughness: 0.3 })));
+  ink.children[0].position.y = 0.3;
+  const quill = new THREE.Mesh(new THREE.ConeGeometry(0.22, 3.2, 8), mat('#f4efe4', { roughness: 0.8 }));
+  quill.scale.set(1, 1, 0.35); quill.position.set(0.5, 1.6, 0); quill.rotation.z = -0.5;
+  ink.add(quill);
+  ink.position.set(PW + 1.3, 0, PD / 2 - 1.4);
+  scene.add(ink);
+
+  // dust motes drifting slowly in the warm light
+  const MN = 90, mp = new Float32Array(MN * 3), mr = seeded(5), seedsM = [];
+  for (let i = 0; i < MN; i++) seedsM.push([(mr() - 0.5) * 16, 0.6 + mr() * 5, (mr() - 0.5) * 11, mr() * 6]);
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: '#ffe2a8', size: 0.05, transparent: true, opacity: 0.7,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(motes);
+  fx.motes = { geo: mg, pos: mp, seeds: seedsM };
+
   if (!entries.length) comingSoon(scene, 0);
 
   return { W, D, view: { pos: new V3(0, 9.2, 0.001), target: new V3(0, 0.25, 0) } };
@@ -817,7 +1115,7 @@ export function createRoom(section, domElement) {
   const scene = new THREE.Scene();
   const items = {}, pickables = [];
   const entries = sortEntries(section.entries);
-  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null, rings: [], cards: [], book: null, t0: null };
+  const fx = { spinners: [], blinkers: [], swingers: [], arm: null, hook: null, rings: [], cards: [], book: null, t0: null, flames: [], motes: null };
   const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables, fx);
   if (innerWidth < 640 && section.room !== 'cardbook') { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; }
 
@@ -849,6 +1147,21 @@ export function createRoom(section, domElement) {
       if (fx.arm) fx.arm.rotation.y = Math.sin(t * 0.4) * 0.8;
       if (fx.hook) fx.hook.rotation.z = Math.sin(t * 0.9) * 0.15;
       fx.rings.forEach((r, i) => { r.rotation.z += dt * (i % 2 ? -0.12 : 0.08); });
+      for (const f of fx.flames) { // candle flicker
+        const fl = 0.85 + Math.sin(t * 13) * 0.06 + Math.sin(t * 7.3) * 0.06 + Math.sin(t * 23) * 0.03;
+        f.flame.scale.set(1, fl, 1);
+        f.halo.scale.setScalar(0.9 + fl * 0.2);
+        f.light.intensity = 12 * fl;
+      }
+      if (fx.motes) {
+        const { geo, pos, seeds: ms } = fx.motes;
+        ms.forEach(([x, y, z, ph], i) => {
+          pos[i * 3] = x + Math.sin(t * 0.15 + ph) * 0.8;
+          pos[i * 3 + 1] = y + Math.sin(t * 0.22 + ph * 2) * 0.5;
+          pos[i * 3 + 2] = z + Math.cos(t * 0.12 + ph) * 0.8;
+        });
+        geo.attributes.position.needsUpdate = true;
+      }
       if (fx.book) {
         if (fx.t0 === null) fx.t0 = t;
         const k = THREE.MathUtils.clamp((t - fx.t0 - 0.3) / 1.4, 0, 1);

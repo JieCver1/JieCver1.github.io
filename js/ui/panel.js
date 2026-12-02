@@ -38,7 +38,7 @@ function showPanel(p) {
 
       const receiptHead = elt('div', null, 'receipt-head');
       receiptHead.append(
-        elt('div', `✦ B-612 GRIMOIRE · FOLIO ${numerals[pageIdx] || pageIdx + 1} ✦`, 'receipt-brand'),
+        elt('div', `✦ J-320 GRIMOIRE · FOLIO ${numerals[pageIdx] || pageIdx + 1} ✦`, 'receipt-brand'),
         elt('div', `${p.icon || '📜'} ${p.short}`, 'receipt-stamp')
       );
       cover.appendChild(receiptHead);
@@ -169,6 +169,7 @@ function showPanel(p) {
 
   function setInside(inside, name = '') {
     $('outsideBtn').hidden = !inside;
+    $('outsideBtn').title = inside ? `Back outside · ${name}` : '';
     $('roomName').textContent = inside ? name : '';
     document.body.classList.toggle('inside', inside);
   }
@@ -191,8 +192,14 @@ function showPanel(p) {
     for (const c of sections) {
       const sec = elt('section');
       sec.id = `list-${c.id}`;
-      const h = elt('h3');
+      // the section title takes you there (into its building, the sky, or Everlight)
+      const h = elt('h3', null, 'sec-head');
+      h.tabIndex = 0;
+      h.title = `Go to ${c.nav}`;
       h.append(elt('span', `${c.icon} ${c.nav}`), elt('small', c.entries.length ? `${c.entries.length}` : 'coming soon'));
+      const go = () => { closeList(); onSection(c.id); };
+      h.addEventListener('click', go);
+      h.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
       sec.appendChild(h);
       for (const e of sortEntries(c.entries)) {
         const b = elt('button', null, 'item');
@@ -216,6 +223,26 @@ function showPanel(p) {
   }
   $('listBtn').addEventListener('click', () => (listOpen() ? closeList() : openList()));
   $('listClose').addEventListener('click', closeList);
+
+  // moving the mouse to the left edge of the page slides the list out; leaving it slides it back
+  if (matchMedia('(hover: hover)').matches) {
+    const edge = elt('div', null, 'edge-hot');
+    document.body.appendChild(edge);
+    let byHover = false, leaveTimer = null;
+    edge.addEventListener('mouseenter', () => {
+      if (listOpen()) return;
+      byHover = true;
+      openList();
+    });
+    // close only once the pointer is clearly to the right of the list (robust to flickery enter/leave events)
+    addEventListener('mousemove', (ev) => {
+      if (!byHover || !listOpen()) return;
+      const outside = ev.clientX > list.getBoundingClientRect().right + 30;
+      if (outside && !leaveTimer) leaveTimer = setTimeout(() => { closeList(); byHover = false; leaveTimer = null; }, 300);
+      if (!outside && leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null; }
+    });
+    $('listBtn').addEventListener('click', () => { byHover = false; });
+  }
 
   setSection('home');
 
