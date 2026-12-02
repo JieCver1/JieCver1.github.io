@@ -122,6 +122,18 @@ function shapeBlocks(shape, accent) {
       add(new THREE.OctahedronGeometry(0.22, 0), PALETTE.glow, 0.2, 2.6, -0.4, { glow: true, spin: true });
       return { blocks: B, height: 2.2, size: 4.2 };
     }
+    case 'rbtree': { // a red-black tree: black and red nodes joined by branches
+      add(new THREE.BoxGeometry(2.6, 0.2, 1.2), G, 0, 0.1, 0);
+      const nodes = [[0, 2.3, 'B'], [-0.75, 1.55, 'R'], [0.75, 1.55, 'B'], [-1.1, 0.8, 'B'], [-0.4, 0.8, 'B'], [1.1, 0.8, 'R']];
+      const links = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]];
+      for (const [i, j] of links) {
+        const [x1, y1] = nodes[i], [x2, y2] = nodes[j];
+        const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+        add(new THREE.CylinderGeometry(0.04, 0.04, len, 5), PALETTE.wood, (x1 + x2) / 2, (y1 + y2) / 2, 0, { rotZ: -Math.atan2(dx, dy) });
+      }
+      for (const [x, y, c] of nodes) add(new THREE.SphereGeometry(0.24, 10, 8), c === 'R' ? '#d9524a' : D, x, y, 0, { glow: c === 'R' });
+      return { blocks: B, height: 2.6, size: 2.8 };
+    }
     case 'lamphouse': // experience: a little house with its own street lamp
       add(new THREE.BoxGeometry(2.4, 0.3, 2.2), G, 0, 0.15, 0);
       add(new THREE.BoxGeometry(1.5, 1.2, 1.4), W, -0.2, 0.9, 0);

@@ -15,9 +15,12 @@
 export const NOTES = [
   {
     id: 'research', featured: true, kind: 'research', date: { ongoing: true }, shape: 'dome', short: 'Thesis · Brain MRI', title: 'Now: predicting how the brain changes',
-    meta: 'Thesis research · ongoing', icon: '🧠', color: '#e8907e',
-    desc: ["My thesis work builds sequence-aware generative models that predict a patient's next brain MRI from their earlier scans. I train on longitudinal ADNI and OASIS-3 data, with compute on the Karolina supercomputer through EuroHPC."],
-    tech: ['Generative models', 'Longitudinal MRI', 'ADNI · OASIS-3', 'EuroHPC Karolina'],
+    meta: 'MSc thesis · AIRLab · ongoing', icon: '🧠', color: '#e8907e',
+    desc: [
+      "My MSc thesis at AIRLab: generative models that predict how a patient's brain MRI will change, starting from their earlier scans.",
+      'I am exploring latent diffusion models on longitudinal ADNI and OASIS-3 data, and building the full pipeline myself: data processing and multi-GPU training in PyTorch, run with SLURM on the EuroHPC Karolina supercomputer.'
+    ],
+    tech: ['PyTorch', 'Latent diffusion', 'Multi-GPU training', 'SLURM', 'ADNI · OASIS-3', 'EuroHPC Karolina'],
     note: 'Ongoing research, no public code yet.',
     links: []
   },

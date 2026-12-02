@@ -11,7 +11,7 @@ export const HOME = [
       'Student at Politecnico di Milano (AIRLab). I build machine-learning systems — recommenders, LLM agents and deep-learning models for medical images — and the software around them.',
       "Based in Italy. I work in English, Italian, French and Chinese. Let's talk about ML engineering roles and research."
     ],
-    stats: [['12', 'projects, 2023 – 2026'], ['26 / 71', 'solo rank, RecSys Kaggle challenge'], ['30L', 'VHDL logic-design grade']],
+    stats: [['13', 'projects, 2022 – 2026'], ['26 / 71', 'solo rank, RecSys Kaggle challenge'], ['30L', 'VHDL logic-design grade']],
     pointsTitle: "Tools I've shipped with",
     points: [
       'Machine learning — PyTorch, XGBoost, scikit-learn, Optuna, llama.cpp, Hugging Face, FAISS, BM25, rerankers',

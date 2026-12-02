@@ -14,7 +14,7 @@ function elt(tag, text, cls) {
   return e;
 }
 
-const SUB_LIMIT = 10; // entry buttons shown per section; the rest are one click away in the list view
+const SUB_LIMIT = 12; // entry buttons shown per section; the rest are one click away in the list view
 
 /* =====================================================================
    The page UI only: section bar, entry row, entry panel, list view, hints.

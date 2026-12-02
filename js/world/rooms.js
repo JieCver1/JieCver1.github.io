@@ -145,34 +145,145 @@ function makeItem(scene, items, pickables, e, group, mats, anchor, focusTarget, 
 }
 
 /* ---------- the four rooms ---------- */
-function workshop(scene, entries, items, pickables) {
-  const cols = 3, rows = Math.max(1, Math.ceil(entries.length / cols));
-  const W = 12.5, D = Math.max(9, rows * 3.4 + 4.5);
-  buildShell(scene, W, D);
-  // the biplane hangs from the ceiling, tools on the back wall
-  const { group: plane } = makeBiplane();
-  plane.scale.setScalar(1.3); plane.position.set(2.5, 4.8, -D / 2 + 2.2); plane.rotation.y = 2.6;
-  scene.add(plane);
-  scene.add(bx(4.2, 1.8, 0.08, '#8a6a4a', -2.6, 2.9, -D / 2 + 0.2));
-  [[-4.0, 3.3, 0.8], [-3.2, 3.1, 1.1], [-2.3, 3.2, 0.9], [-1.4, 3.0, 1.2]].forEach(([x, y, h]) => scene.add(bx(0.12, h, 0.1, '#3a3a48', x, y, -D / 2 + 0.28)));
-  scene.add(bx(0.9, 0.7, 0.7, PALETTE.wood, W / 2 - 1, 0.35, -D / 2 + 1), bx(0.7, 0.5, 0.6, '#9a6c43', W / 2 - 1.1, 0.95, -D / 2 + 1.05));
+// The workshop is a tech lab: projects stand on turntables on workbenches, grouped by kind
+// (one banner per group), surrounded by shelves of parts, a server rack, a robot arm and tools.
+const LAB_GROUPS = [
+  ['competition', 'Competitions'],
+  ['bsc-final', 'BSc final projects'],
+  ['course', 'Course projects'],
+  ['personal', 'Personal projects']
+];
 
-  const legM = mat(PALETTE.woodDark), topM = mat(PALETTE.wood);
-  entries.forEach((e, i) => {
-    const r = Math.floor(i / cols), c = i % cols;
-    const x = (c - 1) * 3.8, z = -D / 2 + 2.6 + r * 3.4;
-    scene.add(bx(2.6, 0.14, 1.6, topM, x, 1.0, z));
-    for (const dx of [-1.15, 1.15]) for (const dz of [-0.65, 0.65]) scene.add(bx(0.12, 1.0, 0.12, legM, x + dx, 0.5, z + dz));
-    const m = makeModel(e.shape || 'hut', e.color);
-    const s = (e.featured ? 1.45 : 1.2) / m.size;
-    m.group.scale.setScalar(s);
-    m.group.position.set(x, 1.07, z);
-    scene.add(m.group);
-    const h = Math.min(m.height * s, 3.2);
-    makeItem(scene, items, pickables, e, m.group, m.mats, new V3(x, 1.07 + h + 0.35, z), new V3(x, 1.07 + h * 0.5, z), [2.4, h + 0.4, 1.6]);
+function workshop(scene, entries, items, pickables, fx) {
+  const cols = 3, rowGap = 3.7;
+  const known = LAB_GROUPS.map((g) => g[0]);
+  const rows = [];
+  for (const [kind, title] of [...LAB_GROUPS, ['other', 'Other projects']]) {
+    const list = entries.filter((e) => (known.includes(e.kind) ? e.kind : 'other') === kind);
+    for (let i = 0; i < list.length; i += cols) rows.push({ title: i === 0 ? title : null, list: list.slice(i, i + cols) });
+  }
+  const W = 15, D = Math.max(10, rows.length * rowGap + 5.5);
+  buildShell(scene, W, D);
+
+  const metal = mat('#8d96a8', { roughness: 0.45, metalness: 0.3 });
+  const darkMetal = mat('#3a3a48', { roughness: 0.5, metalness: 0.3 });
+  const rnd = seeded(42);
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+  /* ---------- the lab around the benches ---------- */
+  // hanging biplane and tool wall
+  const { group: plane } = makeBiplane();
+  plane.scale.setScalar(1.3); plane.position.set(3.2, 4.9, -D / 2 + 2.0); plane.rotation.y = 2.6;
+  scene.add(plane);
+  scene.add(bx(4.2, 1.8, 0.08, '#8a6a4a', -3.2, 2.9, -D / 2 + 0.2));
+  [[-4.6, 3.3, 0.8], [-3.8, 3.1, 1.1], [-2.9, 3.2, 0.9], [-2.0, 3.0, 1.2]].forEach(([x, y, h]) => scene.add(bx(0.12, h, 0.1, darkMetal, x, y, -D / 2 + 0.28)));
+  scene.add(bx(0.5, 0.08, 0.08, PALETTE.accents.terracotta, -1.5, 3.4, -D / 2 + 0.28), bx(0.35, 0.35, 0.1, PALETTE.accents.amber, -1.5, 2.6, -D / 2 + 0.28));
+
+  // server rack with blinking lights (back wall, right of centre)
+  const rack = new THREE.Group();
+  rack.add(bx(1.3, 3.2, 0.9, darkMetal, 0, 1.6, 0));
+  for (let r = 0; r < 7; r++) {
+    rack.add(bx(1.1, 0.32, 0.05, '#23232e', 0, 0.45 + r * 0.4, 0.46));
+    for (let l = 0; l < 3; l++) {
+      const m = glowMat(pick([PALETTE.accents.sage, PALETTE.glow, PALETTE.accents.sky]), 1.6);
+      rack.add(bx(0.07, 0.07, 0.03, m, 0.35 + l * 0.12, 0.45 + r * 0.4, 0.49));
+      fx.blinkers.push({ m, phase: rnd() * 10, speed: 1 + rnd() * 3 });
+    }
+  }
+  rack.position.set(0.6, 0, -D / 2 + 0.65);
+  scene.add(rack);
+
+  // shelving racks full of parts along the walls (left wall only in front of the window)
+  const binCols = [PALETTE.accents.sky, PALETTE.accents.peach, PALETTE.accents.sage, PALETTE.accents.amber, PALETTE.accents.mint, '#9aa3b8'];
+  const shelfUnit = (x, z, faceRight) => {
+    const g = new THREE.Group();
+    for (const dz of [-1.0, 1.0]) for (const dx of [-0.35, 0.35]) g.add(bx(0.06, 3.6, 0.06, darkMetal, dx, 1.8, dz));
+    for (const y of [0.4, 1.3, 2.2, 3.1]) {
+      g.add(bx(0.8, 0.05, 2.1, metal, 0, y, 0));
+      let zz = -0.9;
+      while (zz < 0.85) {
+        const kind = rnd();
+        if (kind < 0.55) { // parts bin
+          const w = 0.35 + rnd() * 0.2;
+          g.add(bx(0.55, 0.3, w, pick(binCols), 0, y + 0.18, zz + w / 2));
+          zz += w + 0.06;
+        } else if (kind < 0.75) { // cable spool
+          const spool = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.08, 6, 10), mat(pick(binCols)));
+          spool.position.set(0, y + 0.27, zz + 0.2); spool.rotation.y = Math.PI / 2;
+          g.add(spool);
+          zz += 0.5;
+        } else { // small electronics box with a status light
+          g.add(bx(0.5, 0.22, 0.4, '#2f2b45', 0, y + 0.14, zz + 0.2));
+          const m = glowMat(pick([PALETTE.accents.sage, PALETTE.glow]), 1.4);
+          g.add(bx(0.03, 0.05, 0.05, m, faceRight ? 0.26 : -0.26, y + 0.16, zz + 0.3));
+          fx.blinkers.push({ m, phase: rnd() * 10, speed: 0.5 + rnd() });
+          zz += 0.48;
+        }
+      }
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+  };
+  for (let z = -D / 2 + 1.6; z < D / 2 - 1.5; z += 2.4) shelfUnit(W / 2 - 0.65, z, false);
+  for (let z = -D / 4 + 2.2; z < D / 2 - 1.5; z += 2.4) shelfUnit(-W / 2 + 0.65, z, true);
+
+  // robot arm and crates near the front
+  const arm = new THREE.Group();
+  arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.3, 10), darkMetal));
+  const seg1 = bx(0.22, 1.3, 0.22, PALETTE.accents.amber, 0, 0.8, 0); seg1.rotation.z = 0.35;
+  const seg2 = bx(0.18, 1.0, 0.18, PALETTE.accents.amber, -0.55, 1.6, 0); seg2.rotation.z = 1.2;
+  const grip = bx(0.3, 0.12, 0.3, darkMetal, -1.0, 1.55, 0);
+  arm.add(seg1, seg2, grip);
+  arm.position.set(-W / 2 + 2.2, 0.15, D / 2 - 1.6);
+  scene.add(arm);
+  fx.arm = arm;
+  scene.add(bx(0.9, 0.7, 0.9, PALETTE.wood, W / 2 - 2.0, 0.35, D / 2 - 1.2), bx(0.7, 0.55, 0.7, '#9a6c43', W / 2 - 2.05, 0.98, D / 2 - 1.25));
+
+  /* ---------- benches with the projects ---------- */
+  const legM = darkMetal, topM = metal;
+  rows.forEach((row, r) => {
+    const z = -D / 2 + 3.4 + r * rowGap;
+    if (row.title) { // banner above the first row of each group
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.55),
+        new THREE.MeshBasicMaterial({ map: textTexture(row.title, { w: 320, h: 42, bg: '#2f2b45', fg: '#f5c87a', size: 24 }) }));
+      banner.position.set(0, 4.35, z - 0.9);
+      scene.add(banner, bx(0.02, 1.0, 0.02, darkMetal, -1.9, 5.0, z - 0.9), bx(0.02, 1.0, 0.02, darkMetal, 1.9, 5.0, z - 0.9));
+    }
+    // a work lamp above each row
+    scene.add(bx(0.03, 1.3, 0.03, darkMetal, 0, 5.25, z), bx(1.6, 0.12, 0.35, glowMat(PALETTE.glow, 1.6), 0, 4.55, z));
+
+    row.list.forEach((e, c) => {
+      const x = (c - (row.list.length - 1) / 2) * 4.0;
+      // workbench with a lower shelf and a toolbox
+      scene.add(bx(3.0, 0.12, 1.6, topM, x, 1.0, z));
+      for (const dx of [-1.38, 1.38]) for (const dz of [-0.7, 0.7]) scene.add(bx(0.1, 1.0, 0.1, legM, x + dx, 0.5, z + dz));
+      scene.add(bx(2.8, 0.06, 1.4, topM, x, 0.32, z), bx(0.7, 0.35, 0.4, pick(binCols), x + 0.7, 0.53, z - 0.1));
+      // monitor showing the project's colour
+      const screenM = glowMat(e.color || PALETTE.glow, 0.9);
+      screenM.userData.baseEmissive = 0.9;
+      scene.add(bx(0.06, 0.35, 0.06, darkMetal, x - 1.0, 1.23, z - 0.45), bx(0.8, 0.52, 0.06, darkMetal, x - 1.0, 1.6, z - 0.5));
+      scene.add(bx(0.7, 0.42, 0.02, screenM, x - 1.0, 1.6, z - 0.46));
+      // turntable with the project model
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.1, 18), darkMetal);
+      table.position.set(x + 0.35, 1.11, z);
+      scene.add(table);
+      const m = makeModel(e.shape || 'hut', e.color);
+      const s = (e.featured ? 1.45 : 1.25) / m.size;
+      m.group.scale.setScalar(s);
+      m.group.position.set(x + 0.35, 1.16, z);
+      scene.add(m.group);
+      fx.spinners.push(m.group);
+      // name plate on the front edge
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.26),
+        new THREE.MeshBasicMaterial({ map: textTexture(e.short, { w: 256, h: 42, bg: '#2f2b45', fg: e.color || '#f5c87a', size: 22 }) }));
+      plate.position.set(x, 0.9, z + 0.81);
+      scene.add(plate);
+      const h = Math.min(m.height * s, 3.2);
+      makeItem(scene, items, pickables, e, m.group, [...m.mats, screenM], new V3(x + 0.35, 1.16 + h + 0.35, z), new V3(x + 0.35, 1.16 + h * 0.5, z), [2.8, h + 0.6, 1.6]);
+    });
   });
   if (!entries.length) comingSoon(scene, 0);
-  return { W, D, view: { pos: new V3(0, 4.2, D / 2 + 6.5), target: new V3(0, 1.4, -D * 0.12) } };
+  return { W, D, view: { pos: new V3(0, 4.6, D / 2 + 6.5), target: new V3(0, 1.5, -D * 0.1) } };
 }
 
 function observatory(scene, entries, items, pickables) {
@@ -308,7 +419,8 @@ export function createRoom(section, domElement) {
   const scene = new THREE.Scene();
   const items = {}, pickables = [];
   const entries = sortEntries(section.entries);
-  const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables);
+  const fx = { spinners: [], blinkers: [], arm: null }; // little animations (turntables, lights, robot arm)
+  const { W, D, view } = ROOMS[section.room](scene, entries, items, pickables, fx);
   if (innerWidth < 640) { view.pos.z += W * 0.6 + 2; view.pos.y += 1.2; } // narrow screens see less sideways
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
@@ -329,7 +441,10 @@ export function createRoom(section, domElement) {
 
   return {
     secId: section.id, scene, camera, controls, items, pickables, size: { W, D }, view,
-    update(t) {
+    update(t, dt = 0.016) {
+      for (const g of fx.spinners) g.rotation.y += dt * 0.35;
+      for (const b of fx.blinkers) b.m.emissiveIntensity = Math.sin(t * b.speed + b.phase) > 0.2 ? 1.6 : 0.15;
+      if (fx.arm) fx.arm.rotation.y = Math.sin(t * 0.4) * 0.8;
       for (const id in items) {
         const it = items[id];
         if (section.room === 'lamphall') it.group.rotation.z = Math.sin(t * 1.3 + it.anchor.x) * 0.05;
