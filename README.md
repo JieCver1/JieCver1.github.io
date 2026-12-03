@@ -1,4 +1,4 @@
-# 🌹 Asteroid J-320 — Jie Chen's portfolio universe
+# 🌹 Asteroid J-320: Jie's portfolio universe
 
 **Live:** https://jiecver1.github.io
 
