@@ -18,29 +18,29 @@ The **☰ List** button shows everything as a plain list, and the **season** but
 ## ✨ What you'll find in the universe
 
 **On J-320 (home)**
-- 🌹 the rose under its glass dome: click it to read *About me*
+- the rose under its glass dome: click it to read *About me*
 - a little traveller sitting beside the rose
-- 🦊 a fox trotting around the planet
-- 🌋 three tiny volcanoes (two active and smoking, one extinct)
-- 🌳 baobab trees, low-poly forests, glowing mushrooms and crystals on the twilight side
-- 🏮 the lamplighter's street lamp, lighting up and going out again and again
-- 🪑 a small chair facing the sunrise, for watching sunsets
-- 🐑 a sheep next to its box with air holes
-- 🏮 sky lanterns floating up like wishes
+- a fox trotting around the planet
+- three tiny volcanoes (two active and smoking, one extinct)
+- baobab trees, low-poly forests, glowing mushrooms and crystals on the twilight side
+- the lamplighter's street lamp, lighting up and going out again and again
+- a small chair facing the sunrise, for watching sunsets
+- a sheep next to its box with air holes
+- sky lanterns floating up like wishes
 - 🛠️ 🔭 📚 🏮 🌠 one landmark for each part of the portfolio (see below), each in its own style and facing the rose
 
 **The village round the rose**
-- 🪨 a ring of flagstones round the rose, and a winding stepping-stone path to every door
-- 💡 lamp posts along the paths, with bushes on the verges
-- 🪧 a wooden signpost with one arrow per landmark, painted in that landmark's colour
-- 🪑 benches and round flower beds between the paths
+- a ring of flagstones round the rose, and a winding stepping-stone path to every door
+- lamp posts along the paths, with bushes on the verges
+- a wooden signpost with one arrow per landmark, painted in that landmark's colour
+- benches and round flower beds between the paths
 - small touches by the doors: a mailbox and vegetable patch by the hobbit house, a woodpile by the cottage,
   a stack of books by the card book, a star-chart easel by the stargazing hill
 
 **In orbit and in the sky**
-- ⭐ stars that pulse as if laughing, crystals, potions, rune rings and spell books
-- 🪨 two small asteroids: one with a lamp post, one with a king's throne
-- ✈️ the aviator's red biplane looping around the planet (and a second one parked by the hobbit house)
+- stars that pulse as if laughing, crystals, potions, rune rings and spell books
+- two small asteroids: one with a lamp post, one with a king's throne
+- the aviator's red biplane looping around the planet (and a second one parked by the hobbit house)
 - ✨ Everlight, a floating lighthouse rock with a sweeping light beam and a constellation of fireflies
 - 🌙 a cratered moon with a little flag, a sparkling dust ring, shooting stars, and a nebula whose colours change with the seasons
 
@@ -177,7 +177,7 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 - [ ] **Everlight:** replace the placeholder Discord invite link
 - [ ] Screenshots and project images for more panels
 - [ ] Snow on the buildings' roofs and lawns in winter
-- [ ] Recorded music tracks for each place (optional; the generated music works without them)
+- [ ] Recorded music tracks for each place 
 
 ---
 
