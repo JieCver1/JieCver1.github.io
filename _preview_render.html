@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>renders</title>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  body { background: #141a2c; color: #ddd; font: 13px sans-serif; display: flex; gap: 24px; flex-wrap: wrap; padding: 20px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; }
+  canvas { image-rendering: pixelated; width: calc(var(--w) * 3px); height: calc(var(--h) * 3px); }
+  canvas.pp { background: radial-gradient(circle at 50% 35%, #f5c87a33, transparent 70%), linear-gradient(#2c3a58, #1c2440); }
+</style></head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { makeLittlePrince } from './js/world/prince.js';
+import { mat, box } from './js/world/utils.js';
+
+function lights(scene) {
+  scene.add(new THREE.HemisphereLight('#dfe8ff', '#b59a86', 1.6));
+  const sun = new THREE.DirectionalLight('#ffe6c4', 2.6); sun.position.set(2, 3, 2.5); scene.add(sun);
+  const rim = new THREE.DirectionalLight('#9fb8ff', 1.0); rim.position.set(-2, 1, -2); scene.add(rim);
+  const fill = new THREE.DirectionalLight('#fff4e6', 1.3); fill.position.set(-0.6, 0.9, 4); scene.add(fill);
+}
+function shoot(W, H, scene, cam, label, cls = '') {
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.render(scene, cam);
+  const cv = renderer.domElement; cv.className = cls;
+  cv.style.setProperty('--w', W); cv.style.setProperty('--h', H);
+  const fig = document.createElement('figure');
+  fig.append(cv, Object.assign(document.createElement('figcaption'), { textContent: label }));
+  document.body.append(fig);
+  return cv;
+}
+
+/* ---------- the little prince on his asteroid ---------- */
+function asteroid() {
+  const g = new THREE.Group();
+  const geo = new THREE.IcosahedronGeometry(0.62, 1);
+  const p = geo.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color();
+  const greens = ['#6fae5c', '#5f9e52', '#7bbb66'], rocks = ['#a58a6a', '#8f7559'];
+  for (let i = 0; i < p.count; i += 3) {
+    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+    const pal = y > 0.18 ? greens : rocks;
+    c.set(pal[(i / 3) % pal.length]);
+    for (let k = 0; k < 3; k++) cols.set([c.r, c.g, c.b], (i + k) * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 }));
+  rock.scale.set(1, 0.78, 1); g.add(rock);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.2, 5), mat('#4f8a4a')); stem.position.set(0.3, 0.52, 0.12);
+  const red = mat('#e0544a', { emissive: new THREE.Color('#d9524a'), emissiveIntensity: 0.4 });
+  const bud = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), red); bud.position.set(0.3, 0.64, 0.12); bud.scale.y = 1.3;
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 0.035), mat('#5f9a52')); leaf.position.set(0.33, 0.52, 0.12); leaf.rotation.z = 0.5;
+  const vol = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.12, 7), mat('#8a7360')); vol.position.set(-0.34, 0.44, -0.12);
+  g.add(stem, bud, leaf, vol);
+  return g;
+}
+function princeShot(W, H) {
+  const scene = new THREE.Scene(); lights(scene);
+  const root = new THREE.Group(); root.add(asteroid());
+  const prince = makeLittlePrince(); prince.position.set(0, 0.42, 0.06); prince.scale.setScalar(1.15);
+  const { head } = prince.userData.parts; head.scale.setScalar(1.22); head.position.y += 0.06; head.rotation.x = 0.08;
+  root.add(prince); root.rotation.y = -0.55; scene.add(root);
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50); cam.position.set(0, 1.6, 4.15); cam.lookAt(0, 0.6, 0);
+  return shoot(W, H, scene, cam, 'prince ' + W + 'x' + H);
+}
+
+/* ---------- Jie: a passport bust in the same low-poly style ---------- */
+function jie(o = {}) {
+  const g = new THREE.Group();
+  const Skin = '#f6d3b5', Cheek = '#efa592', HairC = o.hair || '#3a2823', HairHi = '#55392f';
+  const Top = o.top || '#2f3447', Frame = '#8a5a44';
+  const hair = mat(HairC), hairHi = mat(HairHi), skin = mat(Skin);
+
+  // shoulders and top
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.78, 0.8, 12), mat(Top));
+  body.scale.z = 0.6; body.position.y = -0.93; g.add(body);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.06, 10), mat(o.collar || '#e9dcc6')); collar.position.y = -0.54; g.add(collar);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.22, 8), skin); neck.position.y = -0.45; g.add(neck);
+  // a little gold star pin, from J-320
+  const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), mat('#f5c87a', { emissive: new THREE.Color('#f5c87a'), emissiveIntensity: 0.6 }));
+  pin.position.set(-0.27, -0.74, 0.37); g.add(pin);
+
+  // head
+  const head = new THREE.Group(); g.add(head);
+  const face = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 2), skin); face.scale.set(0.95, 1.04, 0.92); head.add(face);
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), mat('#2b201d')); eye.scale.y = 1.25;
+    eye.position.set(sx * 0.14, -0.03, 0.36); head.add(eye);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 4, 4), mat('#ffffff')); glint.position.set(sx * 0.14 + 0.018, -0.0, 0.41); head.add(glint);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), mat(Cheek)); cheek.scale.set(1.3, 0.6, 0.4);
+    cheek.position.set(sx * 0.22, -0.13, 0.32); head.add(cheek);
+    if (o.glasses !== false) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 4, 16), mat(Frame)); rim.position.set(sx * 0.145, -0.03, 0.4); head.add(rim);
+      const arm = box(0.014, 0.014, 0.3, mat(Frame), sx * 0.26, -0.01, 0.24); head.add(arm);
+    }
+  }
+  if (o.glasses !== false) head.add(box(0.07, 0.015, 0.015, mat(Frame), 0, -0.01, 0.41));
+  const mouth = box(0.07, 0.02, 0.02, mat('#c86b62'), 0, -0.22, 0.37); head.add(mouth);
+
+  // straight, shoulder-length hair: a cap over the crown that stops above the brows, a straight
+  // curtain round the back and sides cut bluntly at the shoulders, two straight front locks,
+  // and a light side-swept fringe lying flat on the forehead
+  const capM = new THREE.Mesh(new THREE.SphereGeometry(0.47, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.36), hair);
+  capM.position.set(0, 0.03, -0.02); head.add(capM);
+  const capBack = new THREE.Mesh(new THREE.SphereGeometry(0.47, 16, 8, Math.PI * 0.75, Math.PI * 1.5, 0, Math.PI * 0.6), hair);
+  capBack.position.set(0, 0.03, -0.02); head.add(capBack);
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.86, 16, 1, true, Math.PI * 0.3, Math.PI * 1.4),
+    mat(HairC, { side: THREE.DoubleSide }));
+  back.position.set(0, -0.36, -0.04); back.scale.z = 0.92; head.add(back);
+  const backFill = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.47, 0.84, 14), hair); backFill.position.set(0, -0.36, -0.12); backFill.scale.z = 0.55; head.add(backFill);
+  for (const sx of [-1, 1]) {
+    const lock = box(0.14, 0.84, 0.2, hair, sx * 0.39, -0.33, 0.17); head.add(lock);
+    const lockHi = box(0.05, 0.56, 0.05, hairHi, sx * 0.4, -0.25, 0.28); head.add(lockHi);
+  }
+  // fringe: three flat strands swept to one side, ending just above the glasses
+  [[-0.2, 0.25, 0.3, -0.5], [0.0, 0.25, 0.36, -0.42], [0.2, 0.22, 0.28, -0.3]].forEach(([x, y, w, rz]) => {
+    const st = box(w, 0.13, 0.07, hair, x, y, 0.37); st.rotation.set(-0.45, 0, rz); head.add(st);
+  });
+  const shine = box(0.26, 0.035, 0.04, hairHi, -0.1, 0.38, 0.27); shine.rotation.set(-0.7, 0, -0.2); head.add(shine);
+  head.rotation.z = o.tilt ?? 0.06;
+  return g;
+}
+function jieShot(W, H, yaw, label, o) {
+  const scene = new THREE.Scene(); lights(scene);
+  const j = jie(o); j.rotation.y = yaw; scene.add(j);
+  const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 50); cam.position.set(0, 0.1, 4.6); cam.lookAt(0, -0.3, 0);
+  return shoot(W, H, scene, cam, label, 'pp');
+}
+
+window.shots = {
+  prince: princeShot(70, 84),
+  ja: jieShot(42, 52, -0.25, 'jie a'),
+  jb: jieShot(42, 52, -0.25, 'jie b warm top', { top: '#3a3346' }),
+  jc: jieShot(42, 52, -0.25, 'jie c tilt', { tilt: 0.12 })
+};
+window.save = async (tag) => { const r = []; for (const [k, c] of Object.entries(window.shots)) r.push(await fetch('http://127.0.0.1:5199/' + tag + k + '.png', { method: 'POST', body: c.toDataURL('image/png') }).then(x => x.status)); return r; };
+</script>
+</body></html>

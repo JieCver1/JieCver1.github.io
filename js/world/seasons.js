@@ -8,7 +8,7 @@ import { PALETTE } from './palette.js';
    shows its own details (seasonDecor.js) and fills the air with its weather:
    petals, fireflies, falling leaves or snow.
    Christmas is winter plus the decorations (a tree, presents, a snowman,
-   a sleigh and candy canes), which planet.js builds and keeps hidden.
+   and a sleigh), which planet.js builds and keeps hidden.
    Nothing is rebuilt: switching only changes colours and visibility.
    ===================================================================== */
 

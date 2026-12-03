@@ -88,6 +88,7 @@ const { planet, story, lanterns, resetLantern, seasonal } =
   createPlanetAndProps(world, [...byId.home.entries, ...lms.entries], { ...home.objs, ...lms.objs });
 // spring, summer, autumn, winter or Christmas: the header button switches, today's date picks the first
 const seasons = createSeasons(world, { ...seasonal, sky: seasonSky, lights: { hemi, sun } });
+window.__dbg = { camera, controls, world, seasons }; // TEMP-DEBUG
 initSeasonUI(seasons, (name) => Music.setSeason(name));
 
 // Everlight's moonlet, and the event constellation in the sky above J-320
@@ -484,6 +485,7 @@ function animate() {
   });
   for (const tail of story.tails) tail.rotation.y = Math.sin(t * 2.2) * 0.45;
   for (const st of story.stars) st.rotation.y = t * 1.2;
+  if (story.stars[0]?.parent.visible) story.xmasTwinkle(t); // the tree's lights twinkle at Christmas
   seasons.update(dt, t);
   story.santa.update(dt, t);
 

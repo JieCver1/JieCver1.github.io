@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import { V3, R, mat, glowMat, box, rand, DOT } from './utils.js';
 
 /* =====================================================================
-   CHRISTMAS on J-320: a big decorated tree with presents just south of the
-   plaza, a snowman, a sleigh full of gifts, and a candy cane at the mouth of
-   every road; and Santa's sleigh with four reindeer flying round the planet,
+   CHRISTMAS on J-320: a big decorated tree with presents in a snowy clearing
+   of its own, a snowman, a sleigh full of gifts; and Santa's sleigh with four reindeer flying round the planet,
    dropping presents that land on J-320. Built once and hidden; seasons.js
    shows them at Christmas.
    ===================================================================== */
@@ -21,48 +20,124 @@ function present(w, h, d, color, ribbon) {
   return g;
 }
 
-function christmasTree(spin) {
+// how far the planet's surface drops below a flat plane at distance d from a prop's centre
+const drop = (d) => R - Math.sqrt(R * R - d * d);
+
+// a soft round glow, for the star's halo
+let haloTex = null;
+function halo(color, size, opacity) {
+  if (!haloTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    haloTex = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.setScalar(size);
+  return s;
+}
+
+// a big snowy fir in its own clearing: a snow patch, garland, twinkling fairy lights, baubles,
+// a glowing star, presents, and a ring of little posts hung with string lights.
+// `glow` collects the light materials so they can twinkle (see buildChristmas).
+function christmasTree(spin, glow) {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.45, 6), mat('#6b4632')); trunk.position.y = 0.22;
+  const CLEAR = 2.3; // radius of the clearing
+
+  // the snow patch: a thin cap that follows the planet's curve, with a few drifts
+  const snow = mat(WHITE);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(R + 0.05, 28, 3, 0, Math.PI * 2, 0, CLEAR / R), snow);
+  cap.position.y = -R; g.add(cap);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rand(-0.25, 0.25), d = rand(1.35, CLEAR - 0.2);
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.16, 0.3), 0), snow);
+    m.scale.y = 0.45; m.position.set(Math.cos(a) * d, 0.02 - drop(d), Math.sin(a) * d); g.add(m);
+  }
+
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.5, 6), mat('#6b4632')); trunk.position.y = 0.25;
   g.add(trunk);
-  const needles = mat(GREEN), snow = mat(WHITE);
-  [[1.15, 1.2, 0.95], [0.9, 1.05, 1.65], [0.62, 0.9, 2.3]].forEach(([r, h, y]) => {
-    const tier = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), needles); tier.position.y = y; g.add(tier);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.32, h * 0.3, 8), snow); tip.position.y = y + h * 0.36; g.add(tip);
+
+  // five tiers of needles in two greens, each dusted with snow on top
+  const greens = [mat('#2f6b4a'), mat('#3b7f57')];
+  const TIERS = [[1.4, 1.05, 0.95], [1.16, 0.98, 1.55], [0.92, 0.9, 2.1], [0.68, 0.82, 2.6], [0.44, 0.72, 3.02]];
+  TIERS.forEach(([r, h, y], i) => {
+    const tier = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), greens[i % 2]);
+    tier.position.y = y; tier.rotation.y = i * 0.35; g.add(tier);
+    const dust = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, h * 0.42, 9), snow);
+    dust.position.y = y + h * 0.3; dust.rotation.y = i * 0.35; g.add(dust);
   });
-  // baubles round each tier
-  const bauble = [RED, GOLD, '#86b6d6', '#e6e9ef'].map((c) => mat(c, { metalness: 0.4, roughness: 0.3 }));
-  [[1.0, 0.62, 8], [0.78, 1.33, 7], [0.52, 2.0, 6]].forEach(([r, y, n], t) => {
+  // outline of the tree, for things that wind round it
+  const rAt = (y) => Math.max(0.12, 1.34 - (y - 0.5) * 0.4);
+
+  // baubles hanging from each tier's lower rim
+  const bauble = [RED, GOLD, '#86b6d6', '#e6e9ef', '#c8343a'].map((c) => mat(c, { metalness: 0.45, roughness: 0.28 }));
+  TIERS.slice(0, 4).forEach(([r, h, y], t) => {
+    const n = Math.round(r * 7);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + t * 0.4;
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), bauble[(i + t) % 4]);
-      b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.add(b);
+      const a = (i / n) * Math.PI * 2 + t * 0.5;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.085 - t * 0.008, 8, 6), bauble[(i + t) % bauble.length]);
+      b.position.set(Math.cos(a) * r * 0.9, y - h * 0.42, Math.sin(a) * r * 0.9); g.add(b);
     }
   });
-  // a spiral of fairy lights from the bottom to the top
-  const lights = ['#ffd27a', '#ff8a8a', '#9fe0ff', '#fff4c4'].map((c) => glowMat(c, 2.2));
-  for (let i = 0; i < 34; i++) {
-    const t = i / 34, y = 0.55 + t * 2.0, r = 1.08 - t * 0.78, a = t * Math.PI * 7;
-    const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 5, 4), lights[i % 4]);
+
+  // a gold garland and a spiral of fairy lights, wound the other way
+  const garland = mat(GOLD, { metalness: 0.5, roughness: 0.35, emissive: new THREE.Color('#7a5a1a'), emissiveIntensity: 0.4 });
+  for (let i = 0; i < 80; i++) {
+    const t = i / 80, y = 0.6 + t * 2.6, r = rAt(y) - 0.08, a = t * Math.PI * 6;
+    const bead = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), garland);
+    bead.position.set(Math.cos(a) * r, y, Math.sin(a) * r); bead.rotation.set(t * 9, t * 7, 0); g.add(bead);
+  }
+  const bulbs = ['#ffd27a', '#ff8a8a', '#9fe0ff', '#fff4c4', '#b6f5a8'].map((c) => glowMat(c, 2.2));
+  glow.push(...bulbs);
+  for (let i = 0; i < 64; i++) {
+    const t = i / 64, y = 0.55 + t * 2.7, r = rAt(y) - 0.04, a = -t * Math.PI * 8 + 1.3;
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.045, 5, 4), bulbs[i % bulbs.length]);
     l.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.add(l);
   }
-  // the star on top
-  const star = new THREE.Group(); star.position.y = 2.95;
-  const sm = glowMat('#ffe08a', 2.6);
-  for (let i = 0; i < 5; i++) {
-    const p = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), sm);
-    p.rotation.z = (i / 5) * Math.PI * 2; p.position.set(-Math.sin((i / 5) * Math.PI * 2) * 0.1, Math.cos((i / 5) * Math.PI * 2) * 0.1, 0);
-    star.add(p);
+
+  // the star on top: a real five-pointed star with a warm halo
+  const star = new THREE.Group(); star.position.y = 3.62;
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i / 10) * Math.PI * 2, r = i % 2 ? 0.11 : 0.27;
+    if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
   }
-  star.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), sm));
+  const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false }); starGeo.translate(0, 0, -0.04);
+  const starM = glowMat('#ffe08a', 2.8); glow.push(starM);
+  star.add(new THREE.Mesh(starGeo, starM), halo('#ffd27a', 1.5, 0.75));
   g.add(star);
   spin.push(star);
+  const aura = halo('#ffcf7a', 5.2, 0.12); aura.position.y = 1.9; g.add(aura); // a faint warm glow round the whole tree
+
   // presents under the tree
-  [[0.35, 0.28, 0.35, RED, GOLD, 0.95, 0.4, 0.3], [0.3, 0.22, 0.42, '#86b6d6', WHITE, -0.9, 0.55, -0.2],
-   [0.26, 0.34, 0.26, GOLD, RED, 0.2, 1.05, 0.6], [0.4, 0.2, 0.3, '#9ccfb8', RED, -0.55, -0.85, 1.1],
-   [0.22, 0.2, 0.22, '#a99bd6', GOLD, 0.75, -0.75, -0.5]].forEach(([w, h, d, c, rb, x, z, ry]) => {
-    const p = present(w, h, d, c, rb); p.position.set(x, 0, z); p.rotation.y = ry; g.add(p);
-  });
+  [[0.38, 0.3, 0.38, RED, GOLD, 1.05, 0.35, 0.3], [0.32, 0.24, 0.44, '#86b6d6', WHITE, -1.0, 0.55, -0.2],
+   [0.28, 0.36, 0.28, GOLD, RED, 0.25, 1.15, 0.6], [0.42, 0.22, 0.32, '#9ccfb8', RED, -0.6, -0.95, 1.1],
+   [0.24, 0.22, 0.24, '#a99bd6', GOLD, 0.85, -0.8, -0.5], [0.3, 0.28, 0.3, WHITE, RED, -0.25, 1.2, 0.2],
+   [0.26, 0.18, 0.36, RED, WHITE, 0.3, -1.2, 0.9], [0.22, 0.3, 0.22, '#2f6b4a', GOLD, -1.15, -0.3, 0.4]]
+    .forEach(([w, h, d, c, rb, x, z, ry]) => {
+      const p = present(w, h, d, c, rb); p.position.set(x, -drop(Math.hypot(x, z)), z); p.rotation.y = ry; g.add(p);
+    });
+
+  // a ring of little wooden posts with string lights sagging between them
+  const wood = mat('#7a5236'), cap2 = mat(WHITE);
+  const POSTS = 7, PR = CLEAR - 0.15, posts = [];
+  for (let i = 0; i < POSTS; i++) {
+    const a = (i / POSTS) * Math.PI * 2 + 0.2, x = Math.cos(a) * PR, z = Math.sin(a) * PR, y0 = -drop(PR);
+    const post = box(0.08, 0.62, 0.08, wood, x, y0 + 0.31, z); g.add(post);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), cap2); top.position.set(x, y0 + 0.64, z); top.scale.y = 0.6; g.add(top);
+    posts.push([x, y0 + 0.58, z]);
+  }
+  for (let i = 0; i < POSTS; i++) {
+    const [x1, y1, z1] = posts[i], [x2, y2, z2] = posts[(i + 1) % POSTS];
+    for (let k = 1; k < 8; k++) {
+      const t = k / 8;
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 5, 4), bulbs[(i + k) % bulbs.length]);
+      l.position.set(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * 0.2, z1 + (z2 - z1) * t);
+      g.add(l);
+    }
+  }
   return g;
 }
 
@@ -100,18 +175,6 @@ function sleigh() {
   [[0.28, 0.25, 0.28, '#86b6d6', WHITE, -0.12, -0.25], [0.24, 0.3, 0.24, GOLD, RED, 0.15, -0.1], [0.3, 0.2, 0.26, '#9ccfb8', RED, 0, 0.2]]
     .forEach(([w, h, d, c, rb, x, z]) => { const p = present(w, h, d, c, rb); p.position.set(x, 0.58, z); p.rotation.y = x * 3; g.add(p); });
   const sack = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), mat('#a8764a')); sack.position.set(0.12, 0.82, -0.35); sack.scale.y = 1.2; g.add(sack);
-  return g;
-}
-
-function candyCane() {
-  const g = new THREE.Group(), red = mat(RED), white = mat(WHITE);
-  for (let i = 0; i < 8; i++) {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 6), i % 2 ? red : white); s.position.y = 0.06 + i * 0.12; g.add(s);
-  }
-  for (let i = 0; i < 6; i++) { // the hook, as short stripes round a half circle
-    const a = (i / 5) * Math.PI, s = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 4), i % 2 ? red : white);
-    s.position.set(0.17 - Math.cos(a) * 0.17, 0.96 + Math.sin(a) * 0.17, 0); g.add(s);
-  }
   return g;
 }
 
@@ -280,20 +343,22 @@ function santaFlight(world) {
   return { all, update, gifts };
 }
 
-// placeProp: planet.js's placer; roads: from buildRoads; world: the planet group.
-// Returns the objects (hidden), the spinning star and Santa's flight.
-export function buildChristmas(placeProp, roads, world) {
-  const items = [], spin = [];
+// placeProp: planet.js's placer; world: the planet group.
+// Returns the objects (hidden), the spinning star, a twinkle(t) for the tree's lights and Santa's flight.
+export function buildChristmas(placeProp, world) {
+  const items = [], spin = [], glow = [];
   const put = (obj, x, z, o) => { obj.visible = false; items.push(placeProp(obj, x, z, { delay: 3.2, ...o })); };
-  put(christmasTree(spin), -0.3, -3.9, { footprint: 1.5 });
+  // the tree stands in its own clearing in the wide open ground between the cottage and the
+  // hobbit house, past the lamp and the sunset chair
+  put(christmasTree(spin, glow), 1.2, -10.8, { footprint: 2.6 });
   put(snowman(), 2.1, -4.3, { yaw: -0.5, footprint: 0.8 });
   put(sleigh(), -2.4, -4.9, { yaw: 2.2, footprint: 1.0 });
-  roads.forEach((rd) => { // a candy cane on the right of every road mouth
-    const [x, z] = rd.at(0.06), [tx, tz] = rd.tangent(0.06), L = Math.hypot(tx, tz);
-    put(candyCane(), x + (tz / L) * 0.85, z - (tx / L) * 0.85, { yaw: Math.atan2(tx, tz), footprint: 0.3 });
+  const base = glow.map((m) => m.emissiveIntensity), phase = glow.map((_, i) => i * 1.7);
+  const twinkle = (t) => glow.forEach((m, i) => {
+    m.emissiveIntensity = base[i] * (0.55 + 0.45 * Math.max(0, Math.sin(t * 2.2 + phase[i])) + 0.15 * Math.sin(t * 7.3 + phase[i]));
   });
   const flight = santaFlight(world);
   for (const o of flight.all) o.visible = false;
   items.push(flight.all[0], flight.all[1]); // the sleigh and its sparkles show at Christmas; presents show as they drop
-  return { items, spin, flight };
+  return { items, spin, twinkle, flight };
 }

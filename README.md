@@ -52,7 +52,7 @@ The **☰ List** button shows everything as a plain list, and the **season** but
 | ☀️ Summer | lush grass with sun-dried patches, fruit on the trees, sunflowers, poppies, tall grass, butterflies | fireflies, the warm teal and amber sky |
 | 🍂 Autumn | golden ground, orange and red trees, fallen leaves, leaf piles, pumpkins, toadstools, hay bales | falling leaves, a plum and burnt-orange sky |
 | ❄️ Winter | snow with drifts against every building, bare branches with snow, snowy pines, rocks, lamps and benches, frozen water | snowfall, an icy blue sky with northern lights |
-| 🎄 Christmas | everything from winter, plus a decorated tree with presents, a snowman, a sleigh and candy canes by every path | 🎅 Santa and his reindeer fly round the planet dropping presents that land on J-320 |
+| 🎄 Christmas | everything from winter, plus a big decorated tree with twinkling lights in a snowy clearing, presents, a snowman and a sleigh | 🎅 Santa and his reindeer fly round the planet dropping presents that land on J-320 |
 
 Christmas is shown from 1 December to 6 January.
 
@@ -111,7 +111,7 @@ js/
     village.js            lamp posts, signpost, benches, flower beds and bushes
     seasons.js            the season switch: ground, trees, light, weather and the button
     seasonDecor.js        what each season adds: blossom, fruit, flowers, leaves, snow
-    christmas.js          the Christmas tree, snowman, sleigh, candy canes, and Santa's flight
+    christmas.js          the Christmas tree, snowman, sleigh, and Santa's flight
     landmarks.js          the section landmarks on J-320
     rooms.js              the interiors: painting studio, observatory, card book, lamp hall
     buildings.js          building models (also used for the interior miniatures)
