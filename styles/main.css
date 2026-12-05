@@ -493,10 +493,11 @@ body.book-open nav {
 .panel .body.reveal .ab-sec { animation: rise .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 160ms); }
 
 /* identity */
-.ab-id { display: grid; grid-template-columns: 90px 1fr; gap: 18px; align-items: end; }
-.ab-portrait { --f: var(--gold); width: 90px; height: 110px; padding: 3px; background: linear-gradient(#f6ecd6, #e8d6ba);
+.ab-id { display: grid; grid-template-columns: 102px 1fr; gap: 18px; align-items: end; }
+.ab-portrait { --f: var(--gold); width: 102px; height: 126px; padding: 3px;
+  background: #f8ecd4;
   display: grid; place-items: center; position: relative; }
-.ab-portrait img { width: 84px; height: 104px; image-rendering: pixelated; display: block; }
+.ab-portrait img { width: 96px; height: 120px; image-rendering: pixelated; display: block; }
 .ab-portrait b { font-family: "Pixelify Sans", Inter, sans-serif; font-size: 34px; color: #5c2418; }
 .ab-who { min-width: 0; padding-bottom: 2px; }
 .ab-hello { font-family: "Pixelify Sans", Inter, sans-serif; font-size: 13px; color: var(--gold); letter-spacing: .4px;
@@ -599,9 +600,7 @@ body.book-open nav {
 }
 @media (max-width: 420px) {
   .panel.about-page .body { padding: 0 18px 30px; }
-  .ab-id { grid-template-columns: 78px 1fr; gap: 14px; }
-  .ab-portrait { width: 78px; height: 96px; }
-  .ab-portrait img { width: 72px; height: 89px; }
+  .ab-id { grid-template-columns: 102px 1fr; gap: 14px; }
   .panel h2.ab-name { font-size: 27px; }
   .ab-kit-row { grid-template-columns: 1fr; gap: 8px; }
   .ab-log b { font-size: 20px; }

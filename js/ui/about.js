@@ -133,7 +133,7 @@ export function aboutView(p, { makeLink, countUp }) {
   const id = section('ab-id');
   const frame = elt('div', null, 'ab-portrait');
   if (pr.photo) {
-    const im = new Image(84, 104); im.src = pr.photo; im.alt = pr.photoAlt || ''; im.decoding = 'async';
+    const im = new Image(96, 120); im.src = pr.photo; im.alt = pr.photoAlt || ''; im.decoding = 'async';
     frame.appendChild(im);
   } else frame.appendChild(elt('b', pr.monogram || ''));
   const who = elt('div', null, 'ab-who');
