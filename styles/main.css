@@ -497,7 +497,7 @@ body.book-open nav {
 .ab-portrait { --f: var(--gold); width: 102px; height: 126px; padding: 3px;
   background: #f8ecd4;
   display: grid; place-items: center; position: relative; }
-.ab-portrait img { width: 96px; height: 120px; image-rendering: pixelated; display: block; }
+.ab-portrait img { width: 96px; height: 120px; display: block; }
 .ab-portrait b { font-family: "Pixelify Sans", Inter, sans-serif; font-size: 34px; color: #5c2418; }
 .ab-who { min-width: 0; padding-bottom: 2px; }
 .ab-hello { font-family: "Pixelify Sans", Inter, sans-serif; font-size: 13px; color: var(--gold); letter-spacing: .4px;

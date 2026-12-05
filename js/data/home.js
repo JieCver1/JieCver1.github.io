@@ -10,7 +10,7 @@ export const HOME = [
     // About me opens as an explorer's profile card (see ui/about.js)
     layout: 'profile',
     profile: {
-      photo: 'img/profile.png', photoAlt: 'Pixel-art portrait of Jie Chen',
+      photo: 'img/profile.svg', photoAlt: 'Illustrated portrait of Jie Chen',
       monogram: 'JC', // shown if there is no photo
       role: 'ML/AI engineer · MSc CSE @ PoliMi',
       status: 'Open to ML/AI roles & research',
