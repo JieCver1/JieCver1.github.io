@@ -90,6 +90,26 @@ const MOODS = {
   }
 };
 
+// iPhones send Web Audio through the ringer, so the silent switch mutes it.
+// Asking for the 'playback' audio session (Safari 16.4+) plays it like a video
+// instead; older iPhones get the same effect from a silent looping <audio>.
+let silentEl = null;
+function useMediaChannel() {
+  if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ } return; }
+  if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+  if (!silentEl) {
+    const n = 4000, b = new DataView(new ArrayBuffer(44 + n)); // 0.5 s of 8 kHz 8-bit silence
+    const str = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); b.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true);
+    b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true);
+    b.setUint16(32, 1, true); b.setUint16(34, 8, true); str(36, 'data'); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    silentEl = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
+    silentEl.loop = true; silentEl.setAttribute('playsinline', '');
+  }
+  silentEl.play().catch(() => {});
+}
+
 export const Music = (() => {
   let ctx, master, synthOut, padBus, arpBus, delay, timer = null, on = false;
   let mood = 'planet', place = 'planet', season = null, M = MOODS.planet, voice = null, track = null, noiseBuf = null;
@@ -253,9 +273,11 @@ export const Music = (() => {
   return {
     get on() { return on; },
     get mood() { return mood; },
+    get running() { return !!ctx && ctx.state === 'running'; },
     start() {
+      useMediaChannel();
       if (!ctx) init();
-      ctx.resume();
+      const resumed = ctx.resume();
       if (!timer) { nextChord = nextNote = ctx.currentTime + 0.1; timer = setInterval(tick, 120); }
       if (TRACKS[mood] && !track) applyMood();
       if (track) track.el.play().catch(() => {});
@@ -263,6 +285,7 @@ export const Music = (() => {
       master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
       master.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 3);
       on = true;
+      return resumed;
     },
     stop() {
       if (!ctx) return;
@@ -271,6 +294,7 @@ export const Music = (() => {
       master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.8);
       clearInterval(timer); timer = null;
       if (track) setTimeout(() => !on && track?.el.pause(), 900);
+      if (silentEl) silentEl.pause();
       on = false;
     },
     // switch to the music of a place: 'planet' or a section id; unknown places get the planet's
@@ -295,8 +319,8 @@ export const Music = (() => {
       const t = ctx.currentTime;
       note(t, 88, 0.05, 'pluck'); note(t + 0.09, 91, 0.04, 'pluck'); note(t + 0.18, 96, 0.035, 'pluck');
     },
-    suspend() { if (ctx) ctx.suspend(); },
-    resume() { if (ctx && on) ctx.resume(); }
+    suspend() { if (ctx) ctx.suspend(); if (silentEl) silentEl.pause(); },
+    resume() { if (ctx && on) { useMediaChannel(); ctx.resume(); } }
   };
 })();
 
@@ -309,16 +333,23 @@ export function initMusicUI() {
     label.textContent = Music.on ? 'Music on' : 'Music off';
   };
   btn.addEventListener('click', () => {
-    if (Music.on) { Music.stop(); localStorage.setItem('music', 'off'); } else { Music.start(); localStorage.setItem('music', 'on'); }
+    // "on" but still silent (the phone blocked the first try): this tap starts it
+    if (Music.on && Music.running) { Music.stop(); localStorage.setItem('music', 'off'); } else { Music.start(); localStorage.setItem('music', 'on'); }
     sync();
   });
-  // browsers only allow sound after a user gesture: start on the first interaction
+  // Browsers only allow sound after a user gesture, so start on the first one.
+  // On phones a finger going *down* doesn't count: only lifting it does
+  // (touchend / pointerup / click), so listen for those, and keep listening
+  // until the sound has really started.
+  const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
+  const done = () => GESTURES.forEach((g) => removeEventListener(g, first, true));
   const first = (e) => {
-    removeEventListener('pointerdown', first); removeEventListener('keydown', first);
-    if (btn.contains(e.target) || localStorage.getItem('music') === 'off') return;
-    Music.start(); sync();
+    if (btn.contains(e.target) || localStorage.getItem('music') === 'off') return done();
+    if (Music.on && Music.running) return done();
+    Promise.resolve(Music.start()).then(() => { if (Music.running) done(); sync(); }).catch(() => {});
+    sync();
   };
-  addEventListener('pointerdown', first); addEventListener('keydown', first);
+  GESTURES.forEach((g) => addEventListener(g, first, true));
   document.addEventListener('visibilitychange', () => document.hidden ? Music.suspend() : Music.resume());
   sync();
 }
