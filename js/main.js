@@ -22,11 +22,13 @@ const byId = Object.fromEntries(sections.map((s) => [s.id, s]));
 
 // ---------- renderer / scene / camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-const PIXEL = 2; // size of one pixel-art pixel, in CSS px
-renderer.setPixelRatio(1 / PIXEL);
+// One pixel-art pixel is a whole number of *screen* pixels, so the upscale is exact and never smeared:
+// 2 screen px on ordinary displays, 3 on retina (1.5 CSS px), which keeps the pixel look with more detail.
+const pixelRatio = () => { const dpr = window.devicePixelRatio || 1; return dpr / Math.max(2, Math.round(dpr * 1.5)); };
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // hard-edged shadows read as clean pixel shapes; soft ones smear
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.prepend(renderer.domElement);
@@ -48,17 +50,18 @@ controls.autoRotate = true;
 controls.autoRotateSpeed = 0.35;
 controls.target.copy(HOME_TARGET);
 
-const { composer, syncDither, renderPass, ditherPass } = createPostFX(renderer, scene, camera);
+const { composer, syncDither, renderPass, ditherPass, outlinePass } = createPostFX(renderer, scene, camera);
 // The book of notes and the painting studio are shown at full, crisp resolution with no retro dither,
 // so text and paintings stay sharp; everywhere else is pixel art.
 const CRISP_ROOMS = new Set(['notes', 'projects']);
 function setCrisp(crisp) {
-  const ratio = crisp ? Math.min(window.devicePixelRatio || 1, 2) : 1 / PIXEL;
+  const ratio = crisp ? Math.min(window.devicePixelRatio || 1, 2) : pixelRatio();
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio); // the composer keeps its own ratio: without this it stays at half resolution
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   ditherPass.enabled = !crisp;
+  outlinePass.enabled = !crisp;
   renderer.domElement.style.imageRendering = crisp ? 'auto' : '';
   syncDither();
 }

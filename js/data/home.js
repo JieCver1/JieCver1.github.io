@@ -7,36 +7,34 @@ export const HOME = [
   {
     id: 'about', shape: 'rose', short: 'About me', title: 'Jie Chen', meta: 'Hello from J-320 👋', icon: '🌹',
     color: '#f5c87a', pos: [0, 0],
-    // About me opens as a traveller's passport from J-320 (see ui/panel.js, aboutPage)
-    layout: 'passport',
-    passport: {
+    // About me opens as an explorer's profile card (see ui/about.js)
+    layout: 'profile',
+    profile: {
       photo: 'img/profile.png', photoAlt: 'Pixel-art portrait of Jie Chen',
       monogram: 'JC', // shown if there is no photo
-      fields: [
-        ['Name', 'Jie Chen'],
+      role: 'ML/AI engineer · MSc CSE @ PoliMi',
+      status: 'Open to ML/AI roles & research',
+      coords: [
         ['Home', 'Asteroid J-320'],
         ['Based in', 'Italy'],
-        ['Studying', 'MSc CSE · PoliMi (AIRLab)'],
-        ['Speaks', 'EN · IT · ZH'],
-        ['Builds', 'Generative AI & Deep Learning · Recommenders · LLM agents · Medical imaging']
+        ['Lab', 'AIRLab · Politecnico di Milano'],
+        ['Speaks', 'EN · IT · ZH']
       ],
-      status: 'Open to ML/AI roles & research',
-      mrz: ['P<J320<CHEN<<JIE<<<<<<<<<<<<<<<<<<<<<<', 'ML<AI<ENGINEER<<POLIMI<AIRLAB<<<<<<<2026']
+      exploring: ['Generative AI & Deep Learning', 'Recommender systems', 'LLM agents', 'Medical imaging']
     },
     signature: '— Jie, from J-320',
-    pointIcons: { Programming: '⌨️', 'Tools & ML': '🧪', Languages: '🗣️' },
     desc: [
       'MSc student in Computer Science & Engineering at Politecnico di Milano (AIRLab). I build machine-learning systems end to end with my team: recommender systems, LLM agents with retrieval, and deep-learning models for medical imaging.',
       "Based in Italy, working in English, Italian and Chinese. I'm open to ML/AI engineering roles and research collaborations, so feel free to reach out."
     ],
     stats: [['13', 'projects, 2022 – 2026'], ['Top 3', 'of 41 teams, real-time LLM quiz agent'], ['3', 'working languages: EN · IT · ZH']],
-    pointsTitle: 'Skills',
+    pointsTitle: 'Toolkit',
     points: [
       'Programming — Python, Java, C, SQL',
       'Tools & ML — PyTorch, NumPy, XGBoost, Git, SLURM (multi-GPU HPC), RAG, tool-calling agents, LLM evaluation, Diffusion Models, AI coding assistants',
       'Languages — Chinese (Native), Italian (Near-native), English (Proficient), French and Japanese (Beginner)'
     ],
-    factsTitle: 'Fun facts',
+    factsTitle: 'Field notes',
     facts: [
       'I really like durian pizza. Yes, durian, on pizza.',
       'As a kid I was sure I had magic like Sakura from Cardcaptor Sakura, and that I was secretly very talented at it. Unfortunately, it is still a secret.',

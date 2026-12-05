@@ -1,4 +1,5 @@
 import { sortEntries } from '../world/miniPlanet.js';
+import { aboutView, aboutCover } from './about.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,95 +37,43 @@ function countUp(el, text, delay) {
 // "Group — a, b, c" points become a label with a row of chips
 const CHIP_RE = /^(.+?)\s+—\s+(.+,.+)$/;
 
-/* ---------- About me as a traveller's passport from J-320 ---------- */
-// the cover: a little night sky with J-320, its rose, an orbiting star and a shooting star
-function aboutCover() {
-  const sky = elt('div', null, 'about-sky');
-  for (let i = 0; i < 26; i++) {
-    const st = elt('i', null, 'st');
-    st.style.cssText = `left:${(i * 37) % 100}%;top:${(i * 53) % 78}%;animation-delay:${(i % 7) * 0.4}s;` +
-      `transform:scale(${0.6 + (i % 3) * 0.35})`;
-    sky.appendChild(st);
-  }
-  const planet = elt('div', null, 'mini-planet');
-  planet.append(elt('span', '🌹', 'rose'));
-  const orbit = elt('div', null, 'mini-orbit');
-  orbit.append(elt('span', '✦'));
-  sky.append(planet, orbit, elt('div', null, 'shoot'));
-  return sky;
-}
-
-// the ID card: monogram photo, fields, a status light, a stamp and the machine-readable lines
-function passportCard(pp) {
-  const card = elt('div', null, 'passport');
-  const head = elt('div', null, 'pp-head');
-  head.append(elt('span', '✦ Asteroid J-320'), elt('span', 'Traveller passport'));
-  const photo = elt('div', null, 'pp-photo');
-  if (pp.photo) {
-    const im = elt('img'); im.src = pp.photo; im.alt = pp.photoAlt || ''; im.width = 88; im.height = 108;
-    photo.appendChild(im);
-    photo.classList.add('has-img');
-  } else photo.appendChild(elt('b', pp.monogram || ''));
-  const fields = elt('dl', null, 'pp-fields');
-  pp.fields.forEach(([k, v], i) => {
-    const row = elt('div', null, i === 0 ? 'pp-name' : '');
-    const dd = elt('dd', v);
-    if (i === 0) dd.classList.add('shimmer-text');
-    row.append(elt('dt', k), dd);
-    fields.appendChild(row);
-  });
-  const grid = elt('div', null, 'pp-grid');
-  grid.append(photo, fields);
-  card.append(head, grid);
-  if (pp.status) {
-    const st = elt('div', null, 'pp-status');
-    st.append(elt('i'), elt('span', pp.status));
-    card.appendChild(st);
-  }
-  card.appendChild(elt('div', 'Welcome · J-320', 'pp-stamp'));
-  if (pp.mrz) {
-    const mrz = elt('div', null, 'pp-mrz');
-    pp.mrz.forEach((l) => mrz.appendChild(elt('div', l)));
-    card.appendChild(mrz);
-  }
-  return card;
-}
-
-// the little prince on his asteroid, for the closing quote: img/prince.png is rendered from the
-// same 3D model that sits on the planet (js/world/prince.js), at 1 px per pixel, shown at 2x
-function princeArt() {
-  const wrap = elt('span', null, 'art prince');
-  const img = new Image(46, 82);
-  img.src = 'img/prince.png'; img.alt = ''; img.decoding = 'async';
-  wrap.append(img);
-  return wrap;
-}
-
-// "Chinese (Native)" → the language with five pips for the level
-const LEVELS = { native: 5, 'near-native': 5, fluent: 4, proficient: 4, advanced: 4, intermediate: 3, elementary: 2, beginner: 1 };
-function languageChip(text) {
-  const m = /^(.*)\s+\((.+)\)$/.exec(text);
-  const level = m ? LEVELS[m[2].toLowerCase()] : null;
-  if (!level) return elt('span', text);
-  const chip = elt('span', null, 'lang');
-  const pips = elt('i', null, 'pips');
-  for (let k = 0; k < 5; k++) pips.appendChild(elt('b', null, k < level ? 'on' : ''));
-  chip.append(elt('em', m[1]), pips, elt('small', m[2]));
-  chip.title = `${m[1]}: ${m[2]}`;
-  return chip;
-}
-
 export function createUI({ sections, entryLookup, onSection, onEntry, onBack, onClosePanel, onOutside }) {
   const byId = Object.fromEntries(sections.map((c) => [c.id, c]));
 
   /* ---------- entry panel (or open book page for Notes) ---------- */
+  // a link button; related entries jump to that entry, e-mail links also copy the address
+  function makeLink(l) {
+    const a = elt('a', l.label, l.ghost || l.related ? 'ghost' : '');
+    if (l.related) { a.href = '#'; a.addEventListener('click', (ev) => { ev.preventDefault(); onEntry(l.related); }); }
+    else {
+      a.href = l.url;
+      if (/^https?:/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
+      if (l.download) { a.download = typeof l.download === 'string' ? l.download : ''; a.classList.add('download'); }
+      // email: also copy the address, for visitors with no mail app set up
+      const addr = l.email || (l.url.startsWith('mailto:') ? l.url.slice(7) : '');
+      if (addr) {
+        a.classList.add('mail');
+        a.title = `Write to ${addr} (the address is also copied)`;
+        a.addEventListener('click', () => {
+          navigator.clipboard?.writeText(addr).then(() => {
+            a.textContent = 'Copied ✓';
+            a.classList.add('copied');
+            setTimeout(() => { a.textContent = l.label; a.classList.remove('copied'); }, 1800);
+          }).catch(() => {});
+        });
+      }
+    }
+    return a;
+  }
+
+
 function showPanel(p) {
     const isBookPage = p.kind === 'notes';
-    const isAbout = !isBookPage && p.layout === 'passport';
+    const isAbout = !isBookPage && p.layout === 'profile';
     const panel = $('panel');
     panel.classList.toggle('book-page', isBookPage);
     panel.classList.toggle('about-page', isAbout);
-    panel.querySelector('.passport')?.remove();
+    panel.querySelector('.about-view')?.remove();
     document.body.classList.toggle('book-open', isBookPage);
 
     const cover = $('cover');
@@ -161,13 +110,8 @@ function showPanel(p) {
     $('pMeta').textContent = isBookPage ? (p.meta || 'ARCANE ARCHIVE') : (p.meta || '');
     $('pTitle').textContent = p.title;
     fill($('pDesc'), p.desc, t => elt('p', t));
-    if (isAbout) { // the introduction is a postcard: a rose stamp, a postmark and a signature
-      const stamp = elt('div', null, 'pc-stamp');
-      stamp.append(elt('span', '🌹'), elt('small', 'J-320'));
-      $('pDesc').prepend(stamp, elt('div', null, 'pc-postmark'));
-      if (p.signature) $('pDesc').appendChild(elt('p', p.signature, 'pc-sign'));
-      $('pTitle').after(passportCard(p.passport));
-    }
+    // About me has its own layout (js/ui/about.js); the regular fields below are hidden by CSS
+    if (isAbout) panel.querySelector('.body').prepend(aboutView(p, { makeLink, countUp }));
     let si = 0;
     fill($('pStats'), p.stats, ([v, l]) => {
       const d = elt('div'), b = elt('b');
@@ -185,11 +129,8 @@ function showPanel(p) {
       if (!asChips) return elt('li', t);
       const [, group, items] = CHIP_RE.exec(t);
       const li = elt('li'), row = elt('div', null, 'chips');
-      const langs = isAbout && /language/i.test(group);
-      items.split(/,\s*/).forEach(x => row.appendChild(langs ? languageChip(x) : elt('span', x)));
-      const label = elt('small', group, 'chip-label');
-      if (p.pointIcons?.[group]) label.dataset.icon = p.pointIcons[group];
-      li.append(label, row);
+      items.split(/,\s*/).forEach(x => row.appendChild(elt('span', x)));
+      li.append(elt('small', group, 'chip-label'), row);
       return li;
     });
     const hasFacts = !isBookPage && p.facts?.length;
@@ -200,7 +141,6 @@ function showPanel(p) {
     fill($('pFacts'), hasFacts ? p.facts : [], f => {
       const li = elt('li', f.text ?? f, f.fancy ? 'fancy' : '');
       if (f.icon) { li.dataset.icon = f.icon; li.classList.add('has-icon'); }
-      if (f.art === 'prince') { li.prepend(princeArt()); li.classList.add('has-art'); }
       if (f.cite) li.appendChild(elt('cite', `— ${f.cite}`));
       return li;
     });
@@ -213,29 +153,7 @@ function showPanel(p) {
     const related = (p.related || []).map((r) => entryLookup(r)).filter(Boolean)
       .map((r) => ({ label: `Related: ${r.short}`, related: r.id }));
     const linksEl = $('pLinks');
-    fill(linksEl, [...(p.links || []), ...related], l => {
-      const a = elt('a', l.label, l.ghost || l.related ? 'ghost' : '');
-      if (l.related) { a.href = '#'; a.addEventListener('click', (ev) => { ev.preventDefault(); onEntry(l.related); }); }
-      else {
-        a.href = l.url;
-        if (/^https?:/.test(l.url)) { a.target = '_blank'; a.rel = 'noopener'; }
-        if (l.download) { a.download = typeof l.download === 'string' ? l.download : ''; a.classList.add('download'); }
-        // email: also copy the address, for visitors with no mail app set up
-        const addr = l.email || (l.url.startsWith('mailto:') ? l.url.slice(7) : '');
-        if (addr) {
-          a.classList.add('mail');
-          a.title = `Write to ${addr} (the address is also copied)`;
-          a.addEventListener('click', () => {
-            navigator.clipboard?.writeText(addr).then(() => {
-              a.textContent = 'Copied ✓';
-              a.classList.add('copied');
-              setTimeout(() => { a.textContent = l.label; a.classList.remove('copied'); }, 1800);
-            }).catch(() => {});
-          });
-        }
-      }
-      return a;
-    });
+    fill(linksEl, [...(p.links || []), ...related], makeLink);
 
     if (isBookPage && byId.notes) {
       const bookEntries = sortEntries(byId.notes.entries).filter(e => e.kind === 'notes');
@@ -262,8 +180,7 @@ function showPanel(p) {
     if (p.linksFirst && !isBookPage) $('pDesc').after(linksEl); else body.appendChild(linksEl);
     linksEl.classList.toggle('first', !!(p.linksFirst && !isBookPage));
 
-    // gold shimmer on the name in About me; staggered fade-up for every regular panel
-    $('pTitle').classList.toggle('shimmer', p.id === 'about');
+    // staggered fade-up for every regular panel
     body.classList.remove('reveal');
     if (!isBookPage) {
       let i = 0;
