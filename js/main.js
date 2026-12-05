@@ -13,6 +13,7 @@ import { createRoom } from './world/rooms.js';
 import { createPostFX } from './world/postfx.js';
 import { initMusicUI, Music } from './audio/synth.js';
 import { createUI } from './ui/panel.js';
+import { createNotebook } from './ui/notebook.js';
 
 const $ = (id) => document.getElementById(id);
 const isMobile = matchMedia('(max-width: 640px)').matches;
@@ -171,6 +172,7 @@ async function enterRoom(secId) {
   setCrisp(CRISP_ROOMS.has(secId));
 
   ui.setInside(true, `${byId[secId].icon} ${byId[secId].name}`);
+  if (secId === 'notes') notebook.open();
   for (const o of Object.values(outsideObjs)) o.labelEl.classList.remove('ready');
   fade(false);
   await flyTo(room.view.pos.clone(), room.view.target.clone(), 1.0);
@@ -189,6 +191,7 @@ async function swapToOutside() {
 
   setCrisp(false);
 
+  if (secId === 'notes') notebook.close();
   ui.setInside(false);
   const lm = lms.objs[`lm-${secId}`];
   if (lm) { const d = doorView(lm); camera.position.copy(d.pos); controls.target.copy(d.target); }
@@ -225,16 +228,10 @@ async function openEntry(id) {
   Music.chime();
 
   if (sec.view === 'room') {
-    const alreadyInBook = view.mode === 'inside' && sec.room === 'cardbook';
     await enterRoom(secId);
+    if (sec.room === 'cardbook') return notebook.goTo(id); // the book turns to that note's spread
     const it = view.room.items[id];
     if (!it) return;
-    if (sec.room === 'cardbook') {
-      if (alreadyInBook && it.data.links?.[0]?.url) {
-        window.open(it.data.links[0].url, '_blank', 'noopener');
-      }
-      return;
-    }
     ui.showPanel(it.data);
     const pos = it.focus.pos.clone(), target = it.focus.target.clone();
     if (!isMobile) { pos.x += 2.2; target.x += 2.2; }
@@ -309,6 +306,9 @@ const ui = createUI({
   onClosePanel: queued(closeEntry),
   onOutside: queued(goOutside)
 });
+
+// the book of notes (HTML, shown over the lamp-lit desk inside the Notes landmark)
+const notebook = createNotebook({ entries: byId.notes.entries, onOutside: () => queued(goOutside)() });
 
 // ---------- interaction ----------
 const raycaster = new THREE.Raycaster();
