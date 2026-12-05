@@ -76,7 +76,7 @@ each interior holds that section's items, and clicking an item opens its story.
 | 🌹 **About me** | the rose under its glass dome | my profile | *Is it about me?* |
 | 🛠️ **Projects** | a Ghibli-style hobbit house in a grassy hill, with a round sky-blue door | a cosy painting studio: each project is a painting on an easel | *Is it something I built?* |
 | 🔭 **Research** | a sandstone observatory with a coral dome and a brass telescope | each research topic is a glowing star chart on the wall | *Is it research I'm doing?* |
-| 📖 **Notes** | a giant magic book of cards (inspired by *Cardcaptor Sakura*) on mossy stone | the book opens by itself and each notes collection rises out as a glowing card | *Is it knowledge I collected?* |
+| 📖 **Notes** | a giant magic book of cards (inspired by *Cardcaptor Sakura*) on mossy stone | inside, a pink and gold spellbook lies on the magic circle: turn its pages with the arrows, the dots, ← → or a swipe; each note gets a spread with its own magic card, among butterflies and sigils | *Is it knowledge I collected?* |
 | 🏮 **Experience** | the lamplighter's thatched, timber-framed cottage with its tall street lamp | each job is a lantern on a timeline beam, oldest to newest | *Was I employed to do it?* |
 | 🌠 **Events** | the stargazing hill: a wooden deck, a lavender picnic blanket and a telescope | look up: each event is a star in a constellation above J-320 | *Did it happen on a date?* |
 | ✨ **Everlight** | a floating lighthouse rock orbiting J-320, surrounded by fireflies | the community | *Is it about people I bring together?* |
@@ -113,7 +113,7 @@ js/
     seasonDecor.js        what each season adds: blossom, fruit, flowers, leaves, snow
     christmas.js          the Christmas tree, snowman, sleigh, and Santa's flight
     landmarks.js          the section landmarks on J-320
-    rooms.js              the interiors: painting studio, observatory, card book, lamp hall
+    rooms.js              the interiors: painting studio, observatory, card book (the desk), lamp hall
     buildings.js          building models (also used for the interior miniatures)
     moonlet.js            Everlight's floating rock, fireflies and orbit
     everlight.js          the Everlight lighthouse sanctuary
@@ -124,6 +124,7 @@ js/
     postfx.js             pixel-art dithering pass
     utils.js              maths helpers
   ui/panel.js             section bar, entry panel, list view, hints
+  ui/notebook.js          the book of notes: an HTML spellbook that turns page by page
   audio/synth.js          the generated background music, one mood per place
   audio/tracks.js         optional recorded tracks that replace a mood
 ```
@@ -170,7 +171,7 @@ Then open http://localhost:5173. Opening `index.html` directly as a file won't w
 - [x] Four seasons and Christmas, with Santa's sleigh delivering presents
 - [x] Background music for each building, and a Christmas piece
 - [ ] **Work experience:** add my jobs and internships (the lamplighter's hall lights a lantern for each)
-- [ ] **Academic notes:** add my course note collections to the card book (one card each)
+- [ ] **Academic notes:** add my course note collections to the card book (each one gets its own spread)
 - [ ] **Events:** add the hackathons, conferences and talks I took part in (each becomes a star above the hill)
 - [ ] **More personal projects** in the painting studio
 - [ ] **Contact and CV on J-320:** LinkedIn, email and a downloadable CV
