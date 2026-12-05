@@ -110,6 +110,10 @@ function useMediaChannel() {
   silentEl.play().catch(() => {});
 }
 
+// a phone or tablet: touch only, no mouse to hover with
+const SMALL_SPEAKER = matchMedia('(pointer: coarse) and (hover: none)').matches;
+const PHONE_GAIN = 1.8;
+
 export const Music = (() => {
   let ctx, master, synthOut, padBus, arpBus, delay, timer = null, on = false;
   let mood = 'planet', place = 'planet', season = null, M = MOODS.planet, voice = null, track = null, noiseBuf = null;
@@ -126,7 +130,19 @@ export const Music = (() => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-    master.connect(comp).connect(ctx.destination);
+    if (SMALL_SPEAKER) {
+      // Phone speakers can't play the low pads and bass that carry most of this
+      // music, so on phones: drop the deep lows, lift the melody's range and
+      // make the whole thing louder, with a limiter so it never distorts.
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 160; hp.Q.value = 0.6;
+      const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1800; mid.Q.value = 0.7; mid.gain.value = 5;
+      comp.threshold.value = -32; comp.ratio.value = 4; comp.knee.value = 12; comp.attack.value = 0.01; comp.release.value = 0.3;
+      const makeup = ctx.createGain(); makeup.gain.value = PHONE_GAIN;
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.1;
+      master.connect(hp).connect(mid).connect(comp).connect(makeup).connect(limit).connect(ctx.destination);
+    } else {
+      master.connect(comp).connect(ctx.destination);
+    }
     synthOut = ctx.createGain(); synthOut.connect(master);           // the generated music (muted when a track plays)
     const rev = ctx.createConvolver(); rev.buffer = impulse(5, 2.6);
     const revOut = ctx.createGain(); revOut.gain.value = 0.6; rev.connect(revOut).connect(synthOut);
